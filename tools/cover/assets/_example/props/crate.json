@@ -1,0 +1,3 @@
+{ "x": 160, "y": 84, "m": 3, "outline": true,
+  "rows": ["lmlmlm", "mwwwwm", "lwwwwl", "mlmlml"],
+  "cmap": { "w": "wm", "l": "wl", "m": "wd" } }

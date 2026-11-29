@@ -1,0 +1,75 @@
+{
+  "name": "Dodge Roll",
+  "seed": 2611,
+  "palette": "palette.json",
+  "bg": "s1",
+  "params": {
+    "title": [
+      "Dodge Roll"
+    ],
+    "tagline": "",
+    "ribbon": "",
+    "scene": "none",
+    "ball": {
+      "file": "farmers/ball.json",
+      "ghost_m": 3
+    }
+  },
+  "assets": [
+    {
+      "id": "cave",
+      "type": "effect",
+      "file": "effects/cave.py"
+    },
+    {
+      "id": "flame",
+      "type": "prop",
+      "file": "props/flame.json"
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "file": "text/title.json"
+    },
+    {
+      "id": "tagline",
+      "type": "text",
+      "file": "text/tagline.json"
+    },
+    {
+      "id": "shadows",
+      "type": "effect",
+      "file": "effects/shadows.py"
+    },
+    {
+      "id": "arc",
+      "type": "effect",
+      "file": "effects/arc.py"
+    },
+    {
+      "id": "afterimages",
+      "type": "effect",
+      "file": "effects/afterimages.py"
+    },
+    {
+      "id": "lunge",
+      "type": "effect",
+      "file": "effects/lunge.py"
+    },
+    {
+      "id": "slime",
+      "type": "prop",
+      "file": "props/slime.json"
+    },
+    {
+      "id": "dust",
+      "type": "effect",
+      "file": "effects/dust.py"
+    },
+    {
+      "id": "ball",
+      "type": "farmer",
+      "file": "farmers/ball.json"
+    }
+  ]
+}

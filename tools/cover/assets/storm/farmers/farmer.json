@@ -1,0 +1,1 @@
+{"x": 56, "y": 67, "m": 2, "frame": [0, 0, 16, 29], "calls": [["draw", "hand_r", 11, 8, ["  mm ", " mKKm", " mKKm", " mKm ", "mkkm "], {"replace": true}], ["draw", "sleeve_r", 10, 13, ["  RQ", " rrQ", "rQQ ", "Q   ", "Q   ", "Q   "], {"replace": true}], ["draw", "belt", 10, 19, ["Z"]], ["draw", "hips", 10, 20, ["Z"]]]}

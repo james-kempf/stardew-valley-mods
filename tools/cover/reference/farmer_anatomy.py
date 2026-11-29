@@ -8,10 +8,13 @@ the viewer's: "_l" is the image's left (the farmer's own right). Cell coordinate
     python3 -I tools/cover/reference/farmer_anatomy.py            # check only
     python3 -I tools/cover/reference/farmer_anatomy.py --render   # check, then write anatomy/*.png
 
-The check exits non-zero if PARTS does not cover exactly the sprite's opaque cells
-or if recombining the parts does not reproduce default_farmer.ROWS cell for cell.
-Nothing in gen_cover.py or the layouts imports this module; it is a reference for
-writing pose edits. See README.md in this folder.
+The check exits non-zero if PARTS does not cover exactly the sprite's opaque cells,
+if recombining the parts does not reproduce default_farmer.ROWS cell for cell, or if
+an untransformed Figure does not render default_farmer.ROWS exactly.
+
+Figure is the posing API every cover farmer is built with (farmer assets in
+assets/<cover>/farmers/*.json): it starts as the reference, split into PARTS, and each method
+transforms one part's cells around the JOINTS. See README.md in this folder.
 """
 
 import importlib.util
@@ -100,6 +103,172 @@ def load_farmer():
     return mod
 
 
+class Figure:
+    """A farmer built from the anatomy parts, posed by per-part transforms.
+
+    Every part keeps its cells as {(x, y): sprite char} in default_farmer.ROWS
+    coordinates; a pose may move cells outside the 14x29 box (x < 0, x > 13), and
+    sprite()/rows() then take a wider frame. Parts must not overlap when rendered:
+    draw() claims the cells it sets from every other part, so only move-like
+    transforms (move, mirror, shear, swap) can collide, and render() reports it.
+    Methods return self so calls chain. Untransformed, rows() == default_farmer.ROWS.
+    """
+
+    def __init__(self, farmer=None):
+        self.farmer = farmer or load_farmer()
+        self.keys = {ch: key for ch, (key, _) in self.farmer.PALETTE.items()}
+        self.parts = {name: {} for name, _ in PART_NAMES.values()}
+        for y, (row, prow) in enumerate(zip(self.farmer.ROWS, PARTS)):
+            for x, (ch, code) in enumerate(zip(row, prow)):
+                if code != ".":
+                    self.parts[PART_NAMES[code][0]][(x, y)] = ch
+        self.recolors = {}      # part name -> {palette key: palette key}
+
+    def _cells(self, name):
+        if name not in self.parts:
+            raise KeyError(f"unknown part {name!r}; parts are {', '.join(self.parts)}")
+        return self.parts[name]
+
+    def _axis(self, name, about, i):
+        """Mirror line for axis i (0 = x, 1 = y): a JOINTS name, a number, or None
+        for the part's own centre line (so the part stays in its box)."""
+        if isinstance(about, str):
+            return JOINTS[about][i]
+        if about is not None:
+            return about
+        vals = [c[i] for c in self._cells(name)]
+        return (min(vals) + max(vals)) / 2
+
+    # ---------------------------------------------------------- transforms
+    def move(self, name, dx=0, dy=0):
+        """Offset a part by (dx, dy) cells."""
+        self.parts[name] = {(x + dx, y + dy): ch for (x, y), ch in self._cells(name).items()}
+        return self
+
+    def mirror(self, name, axis="x", about=None):
+        """Flip a part left-right (axis "x") or upside down ("y") about a JOINTS
+        name, a cell coordinate, or (None) the part's own centre line."""
+        i = "xy".index(axis)
+        m = self._axis(name, about, i)
+
+        def flip(c):
+            c = list(c)
+            c[i] = int(round(2 * m - c[i]))
+            return tuple(c)
+        self.parts[name] = {flip(c): ch for c, ch in self._cells(name).items()}
+        return self
+
+    def swap(self, a, b):
+        """Exchange a left/right pair: each part mirrored about the body's centre
+        line (x = 6.5) into the other's place, e.g. swap("shoe_l", "shoe_r")."""
+        self.mirror(a, "x", 6.5).mirror(b, "x", 6.5)
+        self.parts[a], self.parts[b] = self.parts[b], self.parts[a]
+        return self
+
+    def shear(self, name, shifts):
+        """Shift a part's rows sideways: shifts is {row: dx}; other rows stay."""
+        self.parts[name] = {(x + shifts.get(y, 0), y): ch for (x, y), ch in self._cells(name).items()}
+        return self
+
+    def drop_rows(self, name, rows):
+        """Remove a part's cells in the given rows (e.g. to shorten a leg)."""
+        rows = set(rows)
+        self.parts[name] = {(x, y): ch for (x, y), ch in self._cells(name).items() if y not in rows}
+        return self
+
+    def hide(self, *names):
+        """Remove whole parts."""
+        for name in names:
+            self._cells(name).clear()
+        return self
+
+    def recolor(self, names, mapping):
+        """Draw these parts' cells with other palette keys: mapping is {key: key}.
+        Cells and characters stay; sprite() returns the remapped cell map."""
+        for name in names:
+            self._cells(name)
+            self.recolors.setdefault(name, {}).update(mapping)
+        return self
+
+    def draw(self, name, left, top, rows, replace=False):
+        """Per-part override, for a pose the transforms cannot express: an overlay
+        whose cell (i, j) is (left + i, top + j). " " keeps the cell, "." clears it
+        from every part, any other sprite char sets it and makes `name` its only
+        owner. replace=True first clears the part, so the overlay is all of it."""
+        cells = self._cells(name)
+        if replace:
+            cells.clear()
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch == " ":
+                    continue
+                c = (left + i, top + j)
+                for other in self.parts.values():
+                    other.pop(c, None)
+                if ch != ".":
+                    if ch not in self.keys:
+                        raise ValueError(f"{name}: {ch!r} at {c} is not a reference sprite char")
+                    cells[c] = ch
+        return self
+
+    def redraw(self, rows, parts, left=0, top=0):
+        """Whole-figure override: every part replaced by its cells in a new grid.
+        parts is a code map in PART_NAMES codes, the same shape as rows; parts
+        that do not appear in it are hidden."""
+        if len(parts) != len(rows) or any(len(p) != len(r) for p, r in zip(parts, rows)):
+            raise ValueError("redraw: rows and parts differ in shape")
+        self.hide(*self.parts)
+        for j, (row, prow) in enumerate(zip(rows, parts)):
+            for i, (ch, code) in enumerate(zip(row, prow)):
+                if (ch == ".") != (code == "."):
+                    raise ValueError(f"redraw: cell {(i, j)} is {ch!r} with part {code!r}")
+                if ch != ".":
+                    self.draw(PART_NAMES[code][0], left + i, top + j, [ch])
+        return self
+
+    # ---------------------------------------------------------- output
+    def render(self, frame=None):
+        """{(x, y): (part name, sprite char)} for every cell, inside frame
+        (x0, y0, width, height); default the reference box (0, 0, 14, 29)."""
+        x0, y0, w, h = frame or (0, 0, len(self.farmer.ROWS[0]), len(self.farmer.ROWS))
+        out = {}
+        for name, cells in self.parts.items():
+            for (x, y), ch in cells.items():
+                if not (x0 <= x < x0 + w and y0 <= y < y0 + h):
+                    raise ValueError(f"{name} cell {(x, y)} is outside frame {(x0, y0, w, h)}")
+                if (x, y) in out:
+                    raise ValueError(f"{name} overlaps {out[(x, y)][0]} at {(x, y)}")
+                out[(x, y)] = (name, ch)
+        return out
+
+    def rows(self, frame=None):
+        """Sprite rows (reference chars, "." transparent) for frame, without recolours."""
+        x0, y0, w, h = frame or (0, 0, len(self.farmer.ROWS[0]), len(self.farmer.ROWS))
+        cells = self.render((x0, y0, w, h))
+        return ["".join(cells.get((x, y), (None, "."))[1] for x in range(x0, x0 + w))
+                for y in range(y0, y0 + h)]
+
+    def sprite(self, frame=None):
+        """(rows, cmap) for the canvas sprite blit (no auto outline): frame's top-left
+        cell is the sprite's (0, 0). Recoloured cells get spare chars, so cmap
+        maps every char in rows to its palette key."""
+        x0, y0, w, h = frame or (0, 0, len(self.farmer.ROWS[0]), len(self.farmer.ROWS))
+        cells = self.render((x0, y0, w, h))
+        cmap = dict(self.keys)
+        spare = iter(c for c in map(chr, range(0x100, 0x200)) if c not in cmap)
+        by_key = {}
+        grid = [["."] * w for _ in range(h)]
+        for (x, y), (name, ch) in cells.items():
+            key = self.recolors.get(name, {}).get(self.keys[ch], self.keys[ch])
+            if key != self.keys[ch]:
+                if key not in by_key:
+                    by_key[key] = next(spare)
+                    cmap[by_key[key]] = key
+                ch = by_key[key]
+            grid[y - y0][x - x0] = ch
+        return ["".join(r) for r in grid], cmap
+
+
 def components(rows, parts=PARTS):
     """Split sprite rows by the part map.
 
@@ -164,6 +333,28 @@ def check(rows, parts=PARTS):
     for name, (jx, jy) in JOINTS.items():
         if not (0 <= jx < len(rows[0]) and 0 <= jy < len(rows)):
             errs.append(f"joint {name} outside the sprite")
+    return errs
+
+
+def check_figure(farmer):
+    """List of problems with the posing API: an untransformed Figure must give
+    default_farmer.ROWS and its own cell map exactly."""
+    fig = Figure(farmer)
+    errs = [f"Figure row {y}: {a!r} != {b!r}" for y, (a, b) in enumerate(zip(fig.rows(), farmer.ROWS)) if a != b]
+    rows, cmap = fig.sprite()
+    if rows != farmer.ROWS:
+        errs.append("Figure.sprite() rows differ from default_farmer.ROWS")
+    if cmap != {ch: key for ch, (key, _) in farmer.PALETTE.items()}:
+        errs.append("Figure.sprite() cmap differs from default_farmer.PALETTE")
+    # the reference shoes are mirror images, so swapping them must change nothing
+    # (catches an off-by-one mirror line)
+    if Figure(farmer).swap("shoe_l", "shoe_r").rows() != farmer.ROWS:
+        errs.append("Figure.swap() of the symmetric shoes changed the sprite")
+    try:   # a transform that lands on another part must fail, not overwrite silently
+        Figure(farmer).move("hair", 0, 1).rows()
+        errs.append("Figure.render() let moved hair overlap the head")
+    except ValueError:
+        pass
     return errs
 
 
@@ -289,12 +480,13 @@ def render(farmer, out_dir):
 
 def main(argv):
     farmer = load_farmer()
-    errs = check(farmer.ROWS)
+    errs = check(farmer.ROWS) or check_figure(farmer)
     if errs:
         print("farmer anatomy check FAILED:", *errs, sep="\n  ", file=sys.stderr)
         return 1
     comps = components(farmer.ROWS)
-    print(f"farmer anatomy OK: {len(comps)} parts recombine to default_farmer.ROWS exactly")
+    print(f"farmer anatomy OK: {len(comps)} parts recombine to default_farmer.ROWS exactly;"
+          " an untransformed Figure renders it exactly")
     if "--render" in argv:
         for path in render(farmer, os.path.join(HERE, "anatomy")):
             print("wrote", os.path.relpath(path, os.getcwd()))

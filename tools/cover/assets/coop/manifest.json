@@ -1,0 +1,96 @@
+{
+  "name": "Auto Split-Screen Co-op",
+  "seed": 7,
+  "palette": "palette.json",
+  "bg": "s1",
+  "params": {
+    "title": [
+      "Auto",
+      "Split-Screen",
+      "Co-op"
+    ],
+    "ribbon": "Player 2 joins automatically"
+  },
+  "assets": [
+    {
+      "id": "sky",
+      "type": "effect",
+      "file": "effects/sky.py"
+    },
+    {
+      "id": "sun",
+      "type": "effect",
+      "file": "effects/sun.py"
+    },
+    {
+      "id": "clouds",
+      "type": "effect",
+      "file": "effects/clouds.py"
+    },
+    {
+      "id": "terrain",
+      "type": "effect",
+      "file": "effects/terrain.py"
+    },
+    {
+      "id": "fence",
+      "type": "effect",
+      "file": "effects/fence.py"
+    },
+    {
+      "id": "sign",
+      "type": "effect",
+      "file": "effects/sign.py"
+    },
+    {
+      "id": "title0",
+      "type": "text",
+      "file": "text/title0.json"
+    },
+    {
+      "id": "title1",
+      "type": "text",
+      "file": "text/title1.json"
+    },
+    {
+      "id": "title2",
+      "type": "text",
+      "file": "text/title2.json"
+    },
+    {
+      "id": "ribbon",
+      "type": "effect",
+      "file": "effects/ribbon.py"
+    },
+    {
+      "id": "ribbon_text",
+      "type": "text",
+      "file": "text/ribbon.json"
+    },
+    {
+      "id": "monitor",
+      "type": "effect",
+      "file": "effects/monitor.py"
+    },
+    {
+      "id": "farmer_p1",
+      "type": "farmer",
+      "file": "farmers/p1.json"
+    },
+    {
+      "id": "farmer_p2",
+      "type": "farmer",
+      "file": "farmers/p2.json"
+    },
+    {
+      "id": "badge_p1_text",
+      "type": "text",
+      "file": "text/badge_p1.json"
+    },
+    {
+      "id": "badge_p2_text",
+      "type": "text",
+      "file": "text/badge_p2.json"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"preset": "title_stack", "text": "{title.0}", "x": 250, "top": 4, "anchor": "right", "overrides": {"scale": 2, "fill": "tl1", "gradient": {"edge": "white", "upper": "tl2", "lower": "tl1", "band": 2}, "extrude": {"depth": 2, "fill": "tl0", "edge": "ink"}}}

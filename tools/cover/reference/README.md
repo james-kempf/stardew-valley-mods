@@ -2,7 +2,7 @@
 
 `default-farmer.png` is Stardew Valley's default new player character, supplied by the user as the farmer for mod covers.
 
-**Farmers on covers are built from the sprite data in `default_farmer.py`, not redrawn by hand.** Pose edits (such as a raised arm) and shirt recolours (such as the coop P1 farmer's blue) go on top of that data in the layout, in the reference's own colours and outline style; every other cell stays as it is. A pose that can't be an overlay, such as the action cover's curled ball, is a new grid in the reference's characters, colours and per-part outlines; it is a pose edit and not pixel-identical to the reference. `tools/cover/README.md` shows how a layout loads and draws it.
+**Farmers on covers are built from the sprite data in `default_farmer.py`, not redrawn by hand.** Every cover farmer is a `Figure` from `farmer_anatomy.py` (see "Posing API"): the reference split into its anatomy parts, posed by per-part transforms (such as the speed cover's stride) and recolours (such as the coop P1 farmer's blue), in the reference's own colours and outline style; every other cell stays as it is. A pose the transforms can't express gets the smallest per-part override, documented in its layout (the raised and running arms redraw only the sleeve and hand parts); the action cover's curled ball is the one whole-figure override, a new grid in the reference's characters with a part map, and is not pixel-identical to the reference. `tools/cover/README.md` shows how a layout loads and draws it.
 
 ## Sprite data
 
@@ -70,7 +70,7 @@ How it was made: each 20x20 cell's median colour (inner 16x16, skipping grid lin
 
 ## Anatomy
 
-`farmer_anatomy.py` splits `ROWS` into 17 named body parts for pose edits. It is reference only: no layout imports it, so covers don't change.
+`farmer_anatomy.py` splits `ROWS` into 17 named body parts for pose edits, and its `Figure` class is the posing API every cover farmer is built with (farmer assets in `assets/<cover>/farmers/*.json` call it).
 
 - `PARTS`: a 14x29 map in the same cells as `ROWS`; each character is the code of the part that owns that cell (`.` where the sprite is transparent). Every opaque cell belongs to exactly one part.
 - `components(rows)`: `{name: {code, rows, offset, bbox, size, colors}}`, where `rows` is the part cropped to its box (`.` elsewhere) and `offset` is the box's top-left cell in the full sprite.
@@ -85,7 +85,7 @@ python3 -I tools/cover/reference/farmer_anatomy.py --render   # check, then writ
 python3 -I tools/cover/reference/farmer_anatomy.py --table    # check, then print the part table
 ```
 
-The check exits 1 if `PARTS` doesn't cover exactly the opaque cells of `ROWS`, uses an unknown code, or doesn't recombine to `ROWS` cell for cell. `--render` needs Pillow and writes:
+The check exits 1 if `PARTS` doesn't cover exactly the opaque cells of `ROWS`, uses an unknown code, or doesn't recombine to `ROWS` cell for cell; or if an untransformed `Figure` doesn't render `ROWS` (and its own cell map) exactly, swapping the mirror-image shoes changes the sprite, or a transform that lands one part on another doesn't fail. `--render` needs Pillow and writes:
 
 - `anatomy/parts/<name>.png`: each part alone at 16x on `#dddddd`, with a 1-cell margin.
 - `anatomy/overlay.png`: the reference at 20x, the same sprite tinted by part with the joints marked, and a legend.
@@ -128,13 +128,40 @@ Joints (`JOINTS`, cell coordinates; `.5` is the line between two cells):
 Notes for pose edits:
 
 - The arms are short: a 4-row sleeve, then a 5-row hand that starts at the wrist (row 17) and ends at row 21, beside the hips. There is no separate elbow cell; the existing poses bend at the sleeve cuff.
-- The shoulders (rows 13-14, columns 2-3 and 10-11) belong to `shirt`, not to the sleeves, so moving a sleeve leaves the shoulder in place. Fill the gap with the shirt's `Q` outline, as `RAISED_ARM` and `RUN_ARMS` do.
+- The shoulders (rows 13-14, columns 2-3 and 10-11) belong to `shirt`, not to the sleeves, so moving a sleeve leaves the shoulder in place. Fill the gap with the shirt's `Q` outline, as the storm's `RAISED_SLEEVE` and the speed cover's `FORWARD_SLEEVE`/`BACK_SLEEVE` do.
 - The shirt's red shows only at the collar, shoulders and sleeves; the bib covers the chest. Recolouring the shirt's characters (`R`, `r`, `Q`), as coop P1 does, changes exactly `shirt`, `sleeve_l` and `sleeve_r`.
-- The legs share the hip row; they split at row 22 between columns 6 and 7. `layout_speed.py`'s `LEFT_LEG`/`RIGHT_LEG` columns ([2, 7) and [7, 12)) match `leg_l`+`shoe_l` and `leg_r`+`shoe_r`.
+- The legs share the hip row; they split at row 22 between columns 6 and 7, so `leg_l`+`shoe_l` and `leg_r`+`shoe_r` move independently, as in the speed cover's stride.
+
+## Posing API
+
+`Figure(farmer=None)` starts as the reference: each part holds its cells as `{(x, y): char}` in `ROWS` coordinates. Untransformed, `fig.rows() == ROWS`. Every method returns the figure.
+
+| Method | Effect |
+|---|---|
+| `move(part, dx, dy)` | offset the part |
+| `mirror(part, axis="x", about=None)` | flip left-right (`"x"`) or upside down (`"y"`) about a `JOINTS` name, a cell coordinate, or the part's own centre line |
+| `swap(a, b)` | exchange a left/right pair, each mirrored about the body's centre line (x = 6.5) |
+| `shear(part, {row: dx})` | shift the part's rows sideways, row by row |
+| `drop_rows(part, rows)` | remove the part's cells in those rows |
+| `hide(*parts)` | remove whole parts |
+| `recolor(parts, {key: key})` | draw those parts with other palette keys; cells stay |
+| `draw(part, left, top, overlay, replace=False)` | per-part override: overlay cell (i, j) is (left + i, top + j); `" "` keeps, `"."` clears from every part, another reference char sets the cell and gives it to `part` alone; `replace=True` clears the part first |
+| `redraw(rows, parts, left=0, top=0)` | whole-figure override: every part replaced by its cells in a new grid with a same-shape part code map; parts absent from the map are hidden |
+| `rows(frame=None)` / `sprite(frame=None)` | output for `frame = (x0, y0, width, height)` (default `(0, 0, 14, 29)`): char rows, or `(rows, cmap)` for the canvas sprite blit (no auto outline) with recoloured cells on spare chars |
+
+Rendering fails if a cell falls outside the frame or two parts land on one cell. `draw()` takes its cells from every other part, so only `move`, `mirror`, `swap` and `shear` can collide.
+
+Prefer transforms; use `draw()` only for what they can't express, keep it to the parts that change, and document it next to the pose. The current overrides, all byte-identical to the covers before the API:
+
+| Cover | Override | Why |
+|---|---|---|
+| Storm | `draw("hand_r", ..., replace=True)`, `draw("sleeve_r", ..., replace=True)`, one `Z` cell each on `belt` and `hips` | the raised arm is a straight 63-degree diagonal; the hanging arm has no elbow to rotate about, and a cell grid can't rotate by other than 90 degrees |
+| Speed | `draw(..., replace=True)` on `sleeve_r`, `hand_r`, `sleeve_l`, `hand_l`, two `Z` cells each on `belt` and `hips` | the forward arm bends at an elbow the reference lacks; the back arm is a 1-cell diagonal (the legs use transforms only) |
+| Action | `redraw(BALL, BALL_PARTS)` | the curled ball moves every part into new cells; no transform of the standing parts produces it |
 
 ## Covers
 
-- Storm (`layout_storm.py`, DeadlyLightning): drawn from `default_farmer.py` at 2x. The pose edit (`RAISED_ARM`) raises the arm on the viewer's right in one straight diagonal from the shoulder, away from the head; the hand wears the gold ring.
-- Coop (`gen_cover.py`, AutoSplitScreenCoop): drawn from `default_farmer.py` at 2x, one farmer per monitor pane, in the reference pose. P2 is the unmodified reference. P1 changes only its shirt cells, to blue: `#3a9ad8` fill, `#2a72b0` shade, `#123a63` outline.
-- Speed (`layout_speed.py`, PerformanceBundle): drawn from `default_farmer.py` at 3x in a running pose. `RUN_ARMS` overlays the arms in the reference's characters (forward arm: sleeve straight out to the elbow, cuff and 2x2 hand standing up from it; back arm: a 1-cell diagonal out and down), and `STRIDE`/`LIFT` move the reference's own leg cells (planted leg stepped out, the other knee up). Every other cell is the reference's.
-- Action (`layout_action.py`, DodgeRoll): the farmer curled into a rolling ball at 3x (`BALL`, 19x17 cells with its outline), a pose edit and not pixel-identical to the reference. It uses only `default_farmer.py`'s characters and colours (26 of the 28; no shaded eye white or neck shadow) and its per-part outlines: wine skin (`m`), dark-brown hair (`E`), navy overalls (`Z`), dark shirt (`Q`), shoes (`X`). It shows the reference's shaggy hair (layered locks swept around the ball in the roll direction, dark at the roots and lighter toward the ends with `A`/`B`/`C`/`D` streaks, dark `E`/`D` gaps between locks, a lumpy rounded top, ragged strands over the forehead and a side lock past the face), the face tucked under the fringe with forehead shadow, brow and one eye, the red shirt back with the bright strap and its button, the hand hugging the blue knees, and the two-tone brown shoes with their orange highlight. The two afterimages are the ball turned 180 and 90 degrees (`rot90`) in the dithered blue afterimage tint.
+- Storm (`assets/storm`, DeadlyLightning): drawn from `default_farmer.py` at 2x as a `Figure`. Per-part overrides (`RAISED_SLEEVE`, `RAISED_HAND` in `raised_farmer()`) raise the arm on the viewer's right in one straight diagonal from the shoulder, away from the head; the hand wears the gold ring.
+- Coop (`assets/coop`, AutoSplitScreenCoop): drawn from `default_farmer.py` at 2x as `Figure`s, one farmer per monitor pane, in the reference pose. P2 is the unposed reference. P1 only `recolor()`s its `shirt`, `sleeve_l` and `sleeve_r` parts, to blue: `#3a9ad8` fill, `#2a72b0` shade, `#123a63` outline.
+- Speed (`assets/speed`, PerformanceBundle): drawn from `default_farmer.py` at 3x as a `Figure` in a running pose (`running_farmer()`). Per-part overrides redraw the arms in the reference's characters (`FORWARD_SLEEVE`/`FORWARD_HAND`: sleeve straight out to the elbow, cuff and 2x2 hand standing up from it; `BACK_SLEEVE`/`BACK_HAND`: a 1-cell diagonal out and down), and part transforms move the reference's own leg cells (`STRIDE_R`/`STRIDE_L` shears, `LIFT` dropped rows, `SHOE_L_MOVE`: planted leg stepped out, the other knee up). Every other cell is the reference's.
+- Action (`assets/action`, DodgeRoll): the farmer curled into a rolling ball at 3x (`BALL`, 19x17 cells with its outline), a pose edit and not pixel-identical to the reference: a `Figure` redrawn by `redraw(BALL, BALL_PARTS)`, which gives each ball cell to a part (neck, belt, sleeves, `hand_l`, `leg_l` and `shoe_l` are hidden). It uses only `default_farmer.py`'s characters and colours (26 of the 28; no shaded eye white or neck shadow) and its per-part outlines: wine skin (`m`), dark-brown hair (`E`), navy overalls (`Z`), dark shirt (`Q`), shoes (`X`). It shows the reference's shaggy hair (layered locks swept around the ball in the roll direction, dark at the roots and lighter toward the ends with `A`/`B`/`C`/`D` streaks, dark `E`/`D` gaps between locks, a lumpy rounded top, ragged strands over the forehead and a side lock past the face), the face tucked under the fringe with forehead shadow, brow and one eye, the red shirt back with the bright strap and its button, the hand hugging the blue knees, and the two-tone brown shoes with their orange highlight. The two afterimages are the ball turned 180 and 90 degrees (`rot90`) in the dithered blue afterimage tint.
