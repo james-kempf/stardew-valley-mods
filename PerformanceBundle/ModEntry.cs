@@ -21,6 +21,7 @@ internal sealed class ModEntry : Mod
     private List<IPerfModule> Modules = new();
     private EnvironmentReportModule EnvReport = null!;
     private HandlerProfilerModule Profiler = null!;
+    private ResourceWatchModule Resources = null!;
     private InvalidationReportModule Invalidation = null!;
     private AutoReportModule AutoReport = null!;
     private readonly DateTime SessionStart = DateTime.Now;
@@ -72,6 +73,7 @@ internal sealed class ModEntry : Mod
     {
         this.EnvReport = new EnvironmentReportModule(this.Services);
         this.Profiler = new HandlerProfilerModule(this.Services);
+        this.Resources = new ResourceWatchModule(this.Services);
         this.Invalidation = new InvalidationReportModule(this.Services);
         this.AutoReport = new AutoReportModule(this.Services, trigger => this.BuildReport(trigger, full: true));
         return new List<IPerfModule>
@@ -83,6 +85,7 @@ internal sealed class ModEntry : Mod
             new SpikeDiagnosticsModule(this.Services),
             this.Invalidation,
             this.Profiler,
+            this.Resources,
             this.EnvReport,
             this.AutoReport
         };
@@ -172,6 +175,7 @@ internal sealed class ModEntry : Mod
             v => this.Config.ProfileMode = Enum.TryParse(v, out ProfileMode mode) ? mode : ProfileMode.Continuous,
             () => t.Get("config.ProfileMode.name"), () => t.Get("config.ProfileMode.tooltip"),
             allowedValues: Enum.GetNames(typeof(ProfileMode)), formatAllowedValue: v => t.Get($"config.ProfileMode.{v}"));
+        Bool(nameof(ModConfig.ResourceWatch), () => this.Config.ResourceWatch, v => this.Config.ResourceWatch = v);
         Bool(nameof(ModConfig.AutoReport), () => this.Config.AutoReport, v => this.Config.AutoReport = v);
 
         gmcm.AddSectionTitle(m, () => t.Get("section.recommendations"));
@@ -273,8 +277,11 @@ internal sealed class ModEntry : Mod
         SessionStats session = this.Services.Session;
         return new CulpritInputs
         {
-            HandlerMods = this.Profiler.SessionTable.RankedMods(int.MaxValue),
-            ProfiledSeconds = this.Profiler.SessionSeconds,
+            HandlerMods = this.Profiler.SteadyTable.RankedMods(int.MaxValue),
+            ProfiledSeconds = this.Profiler.SteadySeconds,
+            SlowestCalls = this.Profiler.SessionTable.SlowestCalls(Stopwatch.Frequency, 1000, 5),
+            LogSources = this.Resources.TopLogSources(5),
+            LogTotalLines = this.Resources.TotalLogLines,
             TicksPerSecond = Stopwatch.Frequency,
             SpikeTopMods = session.GetSpikeTopMods(),
             Spikes = session.Spikes,

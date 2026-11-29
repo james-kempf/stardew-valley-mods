@@ -32,12 +32,13 @@ Symptoms: [b]initial load[/b] (launching and loading a save), [b]in-area stutter
 [table]
 [tr][th]Module[/th][th]What it does[/th][th]Symptoms helped[/th][th]Default[/th][th]Risk[/th][/tr]
 [tr][td]GcLatency[/td][td]While a save is loaded, runs full (gen2) garbage collections in the background instead of pausing the game. Restored before saving and on returning to title. Does nothing if background GC is off in the runtime.[/td][td]in-area stutter, warp load[/td][td]on[/td][td]low[/td][/tr]
-[tr][td]GcTransitionCollect[/td][td]One full, compacting garbage collection at the start of each day and once after a save loads (at most once per day), so less garbage is left to cause pauses during play.[/td][td]in-area stutter[/td][td]on[/td][td]low[/td][/tr]
+[tr][td]GcTransitionCollect[/td][td]One full garbage collection at the start of each day and once after a save loads (at most once per day), so less garbage is left to cause pauses during play.[/td][td]in-area stutter[/td][td]off[/td][td]low[/td][/tr]
 [tr][td]PreJit[/td][td]Compiles the game's location, NPC, character, monster, terrain, object and rendering code on a low-priority background thread after the title screen appears.[/td][td]initial load (loading a save), in-area stutter, warp load[/td][td]on[/td][td]low-medium[/td][/tr]
 [tr][td]AdjacentPrewarm[/td][td]After a warp, loads the tilesheet textures of connected locations a little per tick. Maps already load with the save, so the gain is usually small.[/td][td]warp load[/td][td]off[/td][td]medium-high[/td][/tr]
 [tr][td]SpikeDiagnostics[/td][td]Records slow frames with the GC activity, asset reloads and warp in each, plus warp times and save load time.[/td][td]finds causes of in-area stutter and warp load[/td][td]on[/td][td]low[/td][/tr]
 [tr][td]InvalidationReport[/td][td]Counts assets that mods force to reload, per minute and per warp, and logs a line when a minute has very many.[/td][td]finds causes of in-area stutter and warp load[/td][td]on[/td][td]low[/td][/tr]
-[tr][td]HandlerProfiler[/td][td]Times every mod's SMAPI event handlers while a save is loaded (ProfileMode Continuous), for the report and to name the slowest handlers in each spike frame. Turns itself off for the session if its own cost stays over the cap for 60 seconds. Also runs perf_profile.[/td][td]finds causes of in-area stutter and warp load[/td][td]on[/td][td]medium[/td][/tr]
+[tr][td]HandlerProfiler[/td][td]Times every mod's SMAPI event handlers while a save is loaded (ProfileMode Continuous), for the report and to name the slowest handlers in each spike frame. The per-second figures skip the first 30 seconds and any single call of 1 second or more; those are listed as one-off stalls. Turns itself off for the session if its own cost stays over the cap for 60 seconds. Also runs perf_profile.[/td][td]finds causes of in-area stutter and warp load[/td][td]on[/td][td]medium[/td][/tr]
+[tr][td]ResourceWatch[/td][td]Every 30 seconds in the background: counts SMAPI log lines per mod (finds noisy debug logging) and samples system memory and swap (Linux only). Diagnostic only.[/td][td]finds noisy logging and memory pressure behind stalls[/td][td]on[/td][td]low[/td][/tr]
 [tr][td]EnvironmentReport[/td][td]Checks SMAPI and runtime settings and Content Patcher packs once at launch and logs tips. Read-only.[/td][td]recommendations for all three[/td][td]on[/td][td]low[/td][/tr]
 [tr][td]AutoReport[/td][td]Writes the whole report to Mods/PerformanceBundle/reports/ at each day end, every 5 minutes, on returning to title and when the game closes normally.[/td][td]finds causes of all three[/td][td]on[/td][td]low[/td][/tr]
 [/table]
@@ -46,7 +47,7 @@ Symptoms: [b]initial load[/b] (launching and loading a save), [b]in-area stutter
 Most initial load time is spent before any mod can act on it: SMAPI loading and rewriting mods, each mod's startup code, and Content Patcher loading its packs. This mod can't shorten that part. It helps in two smaller ways:
 [list]
 [*][b]PreJit:[/b] SMAPI turns off .NET tiered compilation (it causes problems with Harmony patches), so each game method is fully compiled the first time it runs. PreJit compiles game code in the background once the title screen is up. If it has finished before you load a save, loading and first visits do less compiling. perf_report shows its progress.
-[*][b]perf_env:[/b] lists settings that slow the game (such as verbose logging or developer mode) and the Content Patcher packs that re-check patches on every warp or clock change. Removing mods you don't use is the main way to shorten initial load.
+[*][b]perf_env:[/b] lists settings that slow the game (such as verbose logging or developer mode), warns when swap is in use or little memory is free (Linux), and the Content Patcher packs that re-check patches on every warp or clock change. Removing mods you don't use is the main way to shorten initial load.
 [/list]
 
 [size=4][b]Risks[/b][/size]
@@ -93,25 +94,26 @@ Change these in game with Generic Mod Config Menu (changes apply right away), or
 
 [list]
 [*][b]GcLatency[/b] (default: true) - Background gen2 garbage collection while a save is loaded.
-[*][b]GcTransitionCollect[/b] (default: true) - One full, compacting garbage collection at the start of each day and after loading a save.
+[*][b]GcTransitionCollect[/b] (default: false) - One full garbage collection at the start of each day and after loading a save. Turns itself off for the session if one takes over 1.5 s.
 [*][b]PreJit[/b] (default: true) - Compile location, NPC and rendering code on a low-priority background thread after launch.
 [*][b]AdjacentPrewarm[/b] (default: false) - After a warp, pre-load tilesheet textures of neighboring locations.
 [*][b]SpikeDiagnostics[/b] (default: true) - Frame spike, GC, warp and save load timing for perf_report.
 [*][b]InvalidationReport[/b] (default: true) - Count reloaded (invalidated) assets per minute and per warp.
 [*][b]HandlerProfiler[/b] (default: true) - Time every mod's event handlers (see ProfileMode) and allow perf_profile.
 [*][b]ProfileMode[/b] (default: Continuous) - Continuous: time handlers whenever a save is loaded, for the session report. Manual: only during perf_profile runs.
+[*][b]ResourceWatch[/b] (default: true) - Count SMAPI log lines per mod and sample memory and swap every 30 seconds in the background.
 [*][b]EnvironmentReport[/b] (default: true) - Run the perf_env checks once at launch. The command always works.
 [*][b]AutoReport[/b] (default: true) - Write the session report to Mods/PerformanceBundle/reports/. Keeps the newest 10 session files.
 [*][b]SpikeThresholdMs[/b] (default: 50) - A frame longer than this many milliseconds counts as a spike. 60 frames per second is about 17 ms per frame. Config menu range 20 to 1000.
 [*][b]InvalidationStormPerMinute[/b] (default: 100) - Reloaded assets within one minute that count as a storm and log a line. Config menu range 10 to 5000.
-[*][b]ProfilerMaxOverheadUsPerTick[/b] (default: 200) - Continuous profiling turns itself off for the session if its markers cost more than this many microseconds per tick for 60 seconds in a row. Config menu range 20 to 5000.
+[*][b]ProfilerMaxOverheadUsPerTick[/b] (default: 600) - Continuous profiling turns itself off for the session if its markers cost more than this many microseconds per tick for 60 seconds in a row. Config menu range 20 to 5000.
 [*][b]AdjacentPrewarmBudgetMs[/b] (default: 2) - Most main-thread time AdjacentPrewarm spends per update tick, in milliseconds. Config menu range 1 to 8.
 [/list]
 
 Example (defaults):
 [code]{
   "GcLatency": true,
-  "GcTransitionCollect": true,
+  "GcTransitionCollect": false,
   "PreJit": true,
   "AdjacentPrewarm": false,
   "SpikeDiagnostics": true,
@@ -119,10 +121,11 @@ Example (defaults):
   "HandlerProfiler": true,
   "ProfileMode": "Continuous",
   "AutoReport": true,
+  "ResourceWatch": true,
   "EnvironmentReport": true,
   "SpikeThresholdMs": 50,
   "InvalidationStormPerMinute": 100,
-  "ProfilerMaxOverheadUsPerTick": 200,
+  "ProfilerMaxOverheadUsPerTick": 600,
   "AdjacentPrewarmBudgetMs": 2
 }[/code]
 

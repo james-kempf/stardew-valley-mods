@@ -50,6 +50,15 @@ internal sealed class EnvSnapshot
     public int CsharpMods { get; set; }
     public int ContentPacks { get; set; }
     public int Screens { get; set; } = 1;
+    /// <summary>System memory and swap when the scan ran, or null where it can't be read (not Linux).</summary>
+    public MemorySample? Memory { get; set; }
+}
+
+/// <summary>Thresholds for the memory recommendation.</summary>
+internal static class MemoryAdvice
+{
+    public const long SwapWarnKb = 512 * 1024;
+    public const double LowAvailablePercent = 10;
 }
 
 /// <summary>Read-only environment checks for perf_env. File I/O only; no game or SMAPI APIs.</summary>
@@ -234,6 +243,20 @@ internal static class EnvironmentScan
             "Most initial load time happens before any mod runs (SMAPI loading and rewriting mods, each mod's Entry, content pack loading). Removing mods you don't use is the main way to shorten it."));
         recs.Add(new("Logs", "", Severity.Info,
             "Play a normal session with your full mod set, then run perf_report and perf_env and share the log through smapi.io/log before tuning."));
+
+        if (s.Memory is MemorySample m)
+        {
+            string value = $"{MemorySample.Mb(m.TotalKb - m.AvailableKb)} MB used of {MemorySample.Mb(m.TotalKb)} MB, {MemorySample.Mb(m.AvailableKb)} MB available; swap {MemorySample.Mb(m.SwapUsedKb)} of {MemorySample.Mb(m.SwapTotalKb)} MB used";
+            if (m.SwapUsedKb > MemoryAdvice.SwapWarnKb)
+                recs.Add(new("Memory and swap", value, Severity.Warn,
+                    "Swap is in use, so memory pages the game needs are being moved to disk. That causes stalls of one to several seconds and very long garbage collection pauses. Remove mods you don't need, close other programs and avoid split-screen."));
+            else if (m.AvailablePercent < MemoryAdvice.LowAvailablePercent)
+                recs.Add(new("Memory and swap", value, Severity.Warn,
+                    "Little memory is free, so the system will start swapping soon. Close other programs or remove mods you don't need."));
+            else
+                recs.Add(new("Memory and swap", value, Severity.Ok,
+                    "Fine right now. Memory use grows during play, so run perf_env again after a long session (perf_report also lists the worst swap use)."));
+        }
 
         if (s.Screens > 1)
             recs.Add(new("Split-screen", $"{s.Screens} screens", Severity.Info,

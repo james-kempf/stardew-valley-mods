@@ -18,8 +18,9 @@ internal sealed class ModConfig
     /// <summary>Background (non-blocking) gen2 GC while a save is loaded. Process-wide, owned by the first screen.</summary>
     public bool GcLatency { get; set; } = true;
 
-    /// <summary>One compacting GC per day transition and after loading a save, while the screen is black.</summary>
-    public bool GcTransitionCollect { get; set; } = true;
+    /// <summary>One full GC per day transition and after loading a save, while the screen is black. Off by default: on a Steam Deck
+    /// it paused 1-6 s per day and did not lower the gen2 count. Turns itself off for the session if a collection takes over 1.5 s.</summary>
+    public bool GcTransitionCollect { get; set; }
 
     /// <summary>Compile location, NPC and rendering code on a low-priority background thread after launch.</summary>
     public bool PreJit { get; set; } = true;
@@ -46,6 +47,10 @@ internal sealed class ModConfig
     /// to title and when the game closes normally.</summary>
     public bool AutoReport { get; set; } = true;
 
+    /// <summary>Every 30 seconds on a background thread: counts SMAPI log lines per mod (finds noisy debug logging) and samples
+    /// system memory and swap (Linux). Shown in perf_report.</summary>
+    public bool ResourceWatch { get; set; } = true;
+
     // ---------- Recommendations ----------
 
     /// <summary>Log the perf_env environment report once at launch (the perf_env command always works).</summary>
@@ -61,7 +66,7 @@ internal sealed class ModConfig
 
     /// <summary>Continuous profiling turns itself off for the session if its markers cost more than this many
     /// microseconds per tick for 60 seconds in a row.</summary>
-    public int ProfilerMaxOverheadUsPerTick { get; set; } = 200;
+    public int ProfilerMaxOverheadUsPerTick { get; set; } = 600;
 
     /// <summary>Most main-thread time AdjacentPrewarm spends loading per update tick, in milliseconds.</summary>
     public int AdjacentPrewarmBudgetMs { get; set; } = 2;

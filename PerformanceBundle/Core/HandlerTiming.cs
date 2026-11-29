@@ -148,9 +148,13 @@ internal sealed class HandlerTimingTable : IHandlerTimingSink
 
     public IReadOnlyCollection<HandlerTimingRow> All => this.Rows.Values;
 
+    /// <summary>Samples longer than this many ticks are ignored (one-off stalls such as loading a save would otherwise
+    /// swamp the per-second averages). Off by default.</summary>
+    public long IgnoreOverTicks { get; set; } = long.MaxValue;
+
     public void Add(string mod, string eventName, long ticks, int calls)
     {
-        if (ticks < 0)
+        if (ticks < 0 || ticks > this.IgnoreOverTicks)
             return;
         if (!this.Rows.TryGetValue((mod, eventName), out HandlerTimingRow? row))
             this.Rows[(mod, eventName)] = row = new HandlerTimingRow(mod, eventName);
@@ -194,4 +198,12 @@ internal sealed class HandlerTimingTable : IHandlerTimingSink
             lines.Add($"  {Ms(r.TotalTicks),10:0.00}  {r.Calls,8}  {Us(r.TotalTicks) / Math.Max(1, r.Calls),9:0.0}  {Us(r.MaxTicks),9:0.0}  {r.Mod} / {r.Event}");
         return lines;
     }
+
+    /// <summary>The slowest single timed calls (any time, including loading), for one-off stalls the per-second
+    /// figures leave out. Only rows whose worst call took at least <paramref name="minMs"/>.</summary>
+    public List<(string Mod, string Event, double MaxMs)> SlowestCalls(long ticksPerSecond, double minMs, int max) =>
+        this.Rows.Values.Select(r => (r.Mod, r.Event, MaxMs: r.MaxTicks * 1000.0 / ticksPerSecond))
+            .Where(r => r.MaxMs >= minMs)
+            .OrderByDescending(r => r.MaxMs).ThenBy(r => r.Mod, StringComparer.OrdinalIgnoreCase)
+            .Take(max).ToList();
 }

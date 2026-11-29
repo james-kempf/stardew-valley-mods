@@ -120,7 +120,8 @@ internal sealed class EnvironmentReportModule : PerfModule
                 IsServerGc = inputs.IsServerGc,
                 CsharpMods = inputs.CsharpMods,
                 ContentPacks = inputs.ContentPacks,
-                Screens = inputs.Screens
+                Screens = inputs.Screens,
+                Memory = MemorySample.ReadSystem()
             };
             foreach (var pair in inputs.EnvVars)
                 snapshot.EnvVars[pair.Key] = pair.Value;

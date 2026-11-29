@@ -32,6 +32,13 @@ internal sealed class HandlerProfilerModule : PerfModule
     private const int MaxRows = 25;
     private const int ReportRows = 15;
 
+    /// <summary>The first seconds after markers attach are loading work (save load, second screen setup); they're kept in
+    /// the session table but left out of the steady-state per-second figures.</summary>
+    private const long SettleMs = 30_000;
+
+    /// <summary>Single timed calls this long are one-off stalls, not per-frame cost; they're excluded from steady state.</summary>
+    private const double LongCallMs = 1000;
+
     private readonly OverheadGuard Guard = new();
     private SmapiEventAccess? Access;
     private string? UnavailableReason;
@@ -45,6 +52,9 @@ internal sealed class HandlerProfilerModule : PerfModule
     // Session totals since launch or perf_reset, kept across attach/detach.
     private long AttachedMsTotal;
     private long? AttachedSinceMs;
+    private long SettleUntilMs;
+    private long SteadyMsTotal;
+    private long? SteadySinceMs;
     private long OverheadTicks;
     private long LastOverheadTicks;
     private long AttachedTicks;
@@ -58,6 +68,12 @@ internal sealed class HandlerProfilerModule : PerfModule
 
     /// <summary>Handler time per mod and event over everything profiled this session.</summary>
     public HandlerTimingTable SessionTable { get; } = new();
+
+    /// <summary>Handler time after the settle period, without one-off calls of 1 s or more. The per-second figures come from this.</summary>
+    public HandlerTimingTable SteadyTable { get; } = new() { IgnoreOverTicks = (long)(LongCallMs / 1000.0 * Stopwatch.Frequency) };
+
+    /// <summary>Seconds of steady-state profiling since launch or perf_reset.</summary>
+    public double SteadySeconds => (this.SteadyMsTotal + (this.SteadySinceMs is long since ? ModServices.NowMs - since : 0)) / 1000.0;
 
     /// <summary>Seconds the markers were attached since launch or perf_reset.</summary>
     public double SessionSeconds => (this.AttachedMsTotal + (this.AttachedSinceMs is long since ? ModServices.NowMs - since : 0)) / 1000.0;
@@ -83,9 +99,12 @@ internal sealed class HandlerProfilerModule : PerfModule
     protected override void OnResetCounters()
     {
         this.SessionTable.Clear();
-        this.AttachedMsTotal = 0;
+        this.SteadyTable.Clear();
+        this.AttachedMsTotal = this.SteadyMsTotal = 0;
         if (this.AttachedSinceMs != null)
             this.AttachedSinceMs = ModServices.NowMs;
+        if (this.SteadySinceMs != null)
+            this.SteadySinceMs = ModServices.NowMs;
         this.OverheadTicks = this.LastOverheadTicks = this.AttachedTicks = 0;
         this.DroppedTotal = -(this.Run?.Dropped ?? 0);
         this.OffThreadTotal = this.ErrorsTotal = 0;
@@ -107,7 +126,7 @@ internal sealed class HandlerProfilerModule : PerfModule
         report.Add("markers", this.Run != null ? $"attached to {this.Run.EventCount} events ({this.Run.MarkerCount} markers)" : "not attached");
         report.Add("perf_profile", this.Window != null ? "running" : this.LastResult ?? "not run yet");
         double seconds = this.SessionSeconds;
-        report.Add("time profiled", $"{seconds / 60:0.0} min");
+        report.Add("time profiled", $"{seconds / 60:0.0} min ({this.SteadySeconds / 60:0.0} min steady state; the first {SettleMs / 1000} s after attaching are skipped)");
         if (this.AttachedTicks > 0)
         {
             double perTick = this.OverheadTicks * 1_000_000.0 / Stopwatch.Frequency / this.AttachedTicks;
@@ -121,8 +140,22 @@ internal sealed class HandlerProfilerModule : PerfModule
             + "handlers a mod adds after the markers were inserted aren't timed until the next save load. If SMAPI re-sorts an event's handlers "
             + "(a mod subscribing with a priority during play), segments that end up holding two mods' handlers are dropped and counted above.");
         report.Note("The overhead figure is a lower bound: it measures time inside the markers, not SMAPI's own per-handler call cost for them.");
-        foreach (string line in this.SessionTable.Format(seconds, Stopwatch.Frequency, ReportRows))
-            report.Note(line);
+        double steady = this.SteadySeconds;
+        if (steady > 0 && this.SteadyTable.All.Count > 0)
+        {
+            report.Note($"Steady state (calls of {LongCallMs:0} ms or more excluded):");
+            foreach (string line in this.SteadyTable.Format(steady, Stopwatch.Frequency, ReportRows))
+                report.Note(line);
+        }
+        else
+            report.Note("Steady-state table: no data yet.");
+        var slowest = this.SessionTable.SlowestCalls(Stopwatch.Frequency, LongCallMs, 5);
+        if (slowest.Count > 0)
+        {
+            report.Note("Slowest single calls of the session (any time, usually loading; not in the per-second figures):");
+            foreach (var (mod, ev, ms) in slowest)
+                report.Note($"  {ms,10:0} ms  {mod} / {ev}");
+        }
     }
 
     /// <summary>Console command: <c>perf_profile [seconds]</c> or <c>perf_profile stop</c>.</summary>
@@ -186,6 +219,8 @@ internal sealed class HandlerProfilerModule : PerfModule
 
         if (this.Run != null)
         {
+            if (this.SteadySinceMs == null && ModServices.NowMs >= this.SettleUntilMs)
+                this.SteadySinceMs = this.SettleUntilMs;
             this.AttachedTicks++;
             double overheadUs = (this.OverheadTicks - this.LastOverheadTicks) * 1_000_000.0 / Stopwatch.Frequency;
             this.LastOverheadTicks = this.OverheadTicks;
@@ -239,6 +274,8 @@ internal sealed class HandlerProfilerModule : PerfModule
         }
         this.Run = run;
         this.AttachedSinceMs = ModServices.NowMs;
+        this.SettleUntilMs = ModServices.NowMs + SettleMs;
+        this.SteadySinceMs = null;
         this.LastOverheadTicks = this.OverheadTicks;
         this.Guard.Reset();
         this.S.Frame.Clear();
@@ -262,6 +299,9 @@ internal sealed class HandlerProfilerModule : PerfModule
         if (this.AttachedSinceMs is long since)
             this.AttachedMsTotal += ModServices.NowMs - since;
         this.AttachedSinceMs = null;
+        if (this.SteadySinceMs is long steadySince)
+            this.SteadyMsTotal += Math.Max(0, ModServices.NowMs - steadySince);
+        this.SteadySinceMs = null;
         this.S.Frame.Clear();
 
         if (removed == run.MarkerCount)
@@ -342,6 +382,8 @@ internal sealed class HandlerProfilerModule : PerfModule
         public void Add(string mod, string eventName, long ticks, int calls)
         {
             this.Module.SessionTable.Add(mod, eventName, ticks, calls);
+            if (ModServices.NowMs >= this.Module.SettleUntilMs)
+                this.Module.SteadyTable.Add(mod, eventName, ticks, calls);
             this.Module.Window?.Table.Add(mod, eventName, ticks, calls);
             this.Module.S.Frame.Add(mod, eventName, ticks, calls);
         }

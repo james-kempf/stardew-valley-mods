@@ -9,7 +9,15 @@ internal sealed class CulpritInputs
 {
     /// <summary>Total handler time per mod (Stopwatch ticks) and the seconds the profiler was attached.</summary>
     public IReadOnlyList<(string Mod, long Ticks, long Calls)> HandlerMods { get; set; } = Array.Empty<(string, long, long)>();
+    /// <summary>Seconds of steady-state profiling (the first seconds after the markers attach are skipped).</summary>
     public double ProfiledSeconds { get; set; }
+
+    /// <summary>Slowest single handler calls of the session (mostly loading), left out of the per-second figures.</summary>
+    public IReadOnlyList<(string Mod, string Event, double MaxMs)> SlowestCalls { get; set; } = Array.Empty<(string, string, double)>();
+
+    /// <summary>Sources writing the most SMAPI log lines, and the total lines counted, or null if not measured.</summary>
+    public IReadOnlyList<LogSource>? LogSources { get; set; }
+    public long LogTotalLines { get; set; }
     public long TicksPerSecond { get; set; } = 1;
 
     /// <summary>How often each mod had the most handler time in a spike frame.</summary>
@@ -81,11 +89,29 @@ internal static class CulpritRanking
         var lines = new List<string>();
 
         var handlers = TopHandlerMods(input.HandlerMods, input.ProfiledSeconds, input.TicksPerSecond, max);
-        lines.Add($"Slowest mods by event handler time (ms per second, over {input.ProfiledSeconds / 60:0.0} min profiled):");
+        lines.Add($"Slowest mods by event handler time (ms per second in steady state, over {input.ProfiledSeconds / 60:0.0} min; loading and calls over 1 s excluded):");
         if (handlers.Count == 0)
-            lines.Add("  no handler profiler data (HandlerProfiler off, not attached yet, or no save loaded)");
+            lines.Add("  no steady-state handler data yet (HandlerProfiler off, no save loaded, or still within the first 30 s after loading)");
         for (int i = 0; i < handlers.Count; i++)
             lines.Add($"  {i + 1}. {handlers[i].Mod}: {handlers[i].MsPerSecond:0.00} ms/s");
+
+        if (input.SlowestCalls.Count > 0)
+        {
+            lines.Add("One-off long handler calls (single call over 1 s, usually loading a save or a second screen; not in the ms/s figures):");
+            for (int i = 0; i < Math.Min(max, input.SlowestCalls.Count); i++)
+                lines.Add($"  {i + 1}. {input.SlowestCalls[i].Mod} / {input.SlowestCalls[i].Event}: {input.SlowestCalls[i].MaxMs:0} ms");
+        }
+
+        if (input.LogSources is { Count: > 0 })
+        {
+            lines.Add($"Mods writing the most SMAPI log lines ({input.LogTotalLines} lines counted):");
+            for (int i = 0; i < Math.Min(max, input.LogSources.Count); i++)
+            {
+                LogSource l = input.LogSources[i];
+                double share = input.LogTotalLines > 0 ? 100.0 * l.Lines / input.LogTotalLines : 0;
+                lines.Add($"  {i + 1}. {l.Name}: {l.Lines} lines ({share:0}%), {l.Bytes / (1024.0 * 1024.0):0.0} MB");
+            }
+        }
 
         var spikeMods = TopSpikeMods(input.SpikeTopMods, max);
         lines.Add($"Mods most often slowest in spike frames ({input.SpikesWithCulprits} of {input.Spikes} spikes had handler data):");
