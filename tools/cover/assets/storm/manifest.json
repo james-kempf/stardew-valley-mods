@@ -1,57 +1,57 @@
 {
- "name": "Deadly Lightning",
- "seed": 1122,
- "palette": "palette.json",
- "bg": "sk0",
- "params": {
-  "title": [
-   "Deadly",
-   "Lightning"
-  ],
-  "tagline": "",
-  "ribbon": "",
-  "scene": "none"
- },
- "assets": [
-  {
-   "id": "sky",
-   "type": "effect",
-   "file": "effects/sky.py"
+  "name": "Deadly Lightning",
+  "seed": 1122,
+  "palette": "palette.json",
+  "bg": "sk0",
+  "params": {
+    "title": [
+      "Deadly",
+      "Lightning"
+    ],
+    "tagline": "",
+    "ribbon": "",
+    "scene": "none"
   },
-  {
-   "id": "scenery",
-   "type": "effect",
-   "file": "effects/scenery.py"
-  },
-  {
-   "id": "rain",
-   "type": "effect",
-   "file": "effects/rain.py"
-  },
-  {
-   "id": "strike",
-   "type": "effect",
-   "file": "effects/strike.py"
-  },
-  {
-   "id": "shadow",
-   "type": "effect",
-   "file": "effects/shadow.py"
-  },
-  {
-   "id": "farmer",
-   "type": "farmer",
-   "file": "farmers/farmer.json"
-  },
-  {
-   "id": "sparks",
-   "type": "effect",
-   "file": "effects/sparks.py"
-  },
-  {
-   "id": "title",
-   "type": "effect",
-   "file": "effects/title.py"
-  }
- ]
+  "assets": [
+    {
+      "id": "sky",
+      "type": "effect",
+      "file": "effects/sky.py"
+    },
+    {
+      "id": "scenery",
+      "type": "effect",
+      "file": "effects/scenery.py"
+    },
+    {
+      "id": "rain",
+      "type": "effect",
+      "file": "effects/rain.py"
+    },
+    {
+      "id": "strike",
+      "type": "layer",
+      "file": "layers/strike.json"
+    },
+    {
+      "id": "shadow",
+      "type": "effect",
+      "file": "effects/shadow.py"
+    },
+    {
+      "id": "farmer",
+      "type": "farmer",
+      "file": "farmers/farmer.json"
+    },
+    {
+      "id": "sparks",
+      "type": "layer",
+      "file": "layers/sparks.json"
+    },
+    {
+      "id": "title",
+      "type": "effect",
+      "file": "effects/title.py"
+    }
+  ]
 }

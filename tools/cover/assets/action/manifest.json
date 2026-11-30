@@ -48,13 +48,13 @@
     },
     {
       "id": "afterimages",
-      "type": "effect",
-      "file": "effects/afterimages.py"
+      "type": "layer",
+      "file": "layers/afterimages.json"
     },
     {
       "id": "lunge",
-      "type": "effect",
-      "file": "effects/lunge.py"
+      "type": "layer",
+      "file": "layers/lunge.json"
     },
     {
       "id": "slime",

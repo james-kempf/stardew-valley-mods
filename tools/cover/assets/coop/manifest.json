@@ -14,8 +14,8 @@
   "assets": [
     {
       "id": "sky",
-      "type": "effect",
-      "file": "effects/sky.py"
+      "type": "layer",
+      "file": "layers/sky.json"
     },
     {
       "id": "sun",
@@ -33,14 +33,9 @@
       "file": "effects/terrain.py"
     },
     {
-      "id": "fence",
-      "type": "effect",
-      "file": "effects/fence.py"
-    },
-    {
       "id": "sign",
-      "type": "effect",
-      "file": "effects/sign.py"
+      "type": "layer",
+      "file": "layers/sign.json"
     },
     {
       "id": "title0",
@@ -91,6 +86,11 @@
       "id": "badge_p2_text",
       "type": "text",
       "file": "text/badge_p2.json"
+    },
+    {
+      "id": "fence",
+      "type": "layer",
+      "file": "layers/fence.json"
     }
   ]
 }

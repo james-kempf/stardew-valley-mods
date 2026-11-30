@@ -114,14 +114,14 @@ def farmer_palette_keys():
     return {k: h for k, h in anatomy.load_farmer().PALETTE.values()}
 
 
-def compile_cover(cover, out_dir, overrides=None, assets_root=None):
-    """Write out_dir/cover.svg; returns (svg path, list of validator errors)."""
+def build_canvas(cover, overrides=None, assets_root=None):
+    """Draw every asset of a cover; returns (canvas, palette, params, manifest). Cells carry asset ids in cv.owner."""
     root = os.path.join(assets_root or ASSETS, cover)
     man = _json(os.path.join(root, "manifest.json"))
     params = {**man.get("params", {}), **{k: v for k, v in (overrides or {}).items() if v is not None}}
     pal_src = [_json(os.path.join(root, man.get("palette", "palette.json")))]
-    uses_farmer = any(a["type"] == "farmer" for a in man["assets"])
-    if uses_farmer:
+    # always merged: a farmer baked to a layer by the pixel editor still paints with farmer colour keys
+    if True:
         pal_src.append({k: v for k, v in farmer_palette_keys().items() if k not in pal_src[0]})
     pal = make_palette(*pal_src)
     cv = Canvas(bg=man.get("bg", "s1"))
@@ -147,6 +147,12 @@ def compile_cover(cover, out_dir, overrides=None, assets_root=None):
     missing = {c for row in cv.grid for c in row} - set(pal)
     if missing:
         raise CanvasError(f"palette lacks colours {sorted(missing)}")
+    return cv, pal, params, man
+
+
+def compile_cover(cover, out_dir, overrides=None, assets_root=None):
+    """Write out_dir/cover.svg; returns (svg path, list of validator errors)."""
+    cv, pal, params, _ = build_canvas(cover, overrides, assets_root)
     os.makedirs(out_dir, exist_ok=True)
     svg = os.path.join(out_dir, "cover.svg")
     emit(cv, svg, pal, params.get("name") or " ".join(params.get("title", [])) or cover)

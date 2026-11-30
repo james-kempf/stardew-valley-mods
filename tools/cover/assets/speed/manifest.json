@@ -1,62 +1,62 @@
 {
- "name": "Performance Bundle",
- "seed": 1123,
- "palette": "palette.json",
- "bg": "sk0",
- "params": {
-  "title": [
-   "Performance",
-   "Bundle"
-  ],
-  "tagline": "",
-  "ribbon": "",
-  "scene": "none"
- },
- "assets": [
-  {
-   "id": "sky",
-   "type": "effect",
-   "file": "effects/sky.py"
+  "name": "Performance Bundle",
+  "seed": 1123,
+  "palette": "palette.json",
+  "bg": "sk0",
+  "params": {
+    "title": [
+      "Performance",
+      "Bundle"
+    ],
+    "tagline": "",
+    "ribbon": "",
+    "scene": "none"
   },
-  {
-   "id": "scenery",
-   "type": "effect",
-   "file": "effects/scenery.py"
-  },
-  {
-   "id": "hourglass",
-   "type": "effect",
-   "file": "effects/hourglass.py"
-  },
-  {
-   "id": "trail",
-   "type": "effect",
-   "file": "effects/trail.py"
-  },
-  {
-   "id": "streaks",
-   "type": "effect",
-   "file": "effects/streaks.py"
-  },
-  {
-   "id": "title0",
-   "type": "text",
-   "file": "text/title0.json"
-  },
-  {
-   "id": "title1",
-   "type": "text",
-   "file": "text/title1.json"
-  },
-  {
-   "id": "runner",
-   "type": "farmer",
-   "file": "farmers/runner.json"
-  },
-  {
-   "id": "tagline",
-   "type": "text",
-   "file": "text/tagline.json"
-  }
- ]
+  "assets": [
+    {
+      "id": "sky",
+      "type": "effect",
+      "file": "effects/sky.py"
+    },
+    {
+      "id": "scenery",
+      "type": "effect",
+      "file": "effects/scenery.py"
+    },
+    {
+      "id": "hourglass",
+      "type": "effect",
+      "file": "effects/hourglass.py"
+    },
+    {
+      "id": "trail",
+      "type": "effect",
+      "file": "effects/trail.py"
+    },
+    {
+      "id": "streaks",
+      "type": "effect",
+      "file": "effects/streaks.py"
+    },
+    {
+      "id": "title0",
+      "type": "text",
+      "file": "text/title0.json"
+    },
+    {
+      "id": "title1",
+      "type": "text",
+      "file": "text/title1.json"
+    },
+    {
+      "id": "runner",
+      "type": "layer",
+      "file": "layers/runner.json"
+    },
+    {
+      "id": "tagline",
+      "type": "text",
+      "file": "text/tagline.json"
+    }
+  ]
 }

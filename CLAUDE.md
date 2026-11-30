@@ -52,6 +52,7 @@ stardew-valley-mods/
     content.json
     assets/
   tools/cover/                   # cover generator: assets/<cover>/ (coop, action, storm, speed) built by compile.py; render.sh, check.sh, cover/ (canvas, text presets, validator), README.md
+  tools/pixel-editor/            # browser editor for cover components (assets in tools/cover/assets) with text tool; Ctrl+S rewrites the asset and regenerates cover.svg+png: `python3 tools/pixel-editor/serve.py` (README.md; flat PNG mode is secondary)
 ```
 
 - One folder per mod. Add C# projects to the solution with `dotnet sln add <ModName>/<ModName>.csproj`.

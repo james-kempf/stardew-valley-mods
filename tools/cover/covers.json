@@ -1,0 +1,6 @@
+{
+  "coop":   { "mod": "AutoSplitScreenCoop", "args": {} },
+  "action": { "mod": "DodgeRoll",           "args": {} },
+  "storm":  { "mod": "DeadlyLightning",     "args": {} },
+  "speed":  { "mod": "PerformanceBundle",   "args": {} }
+}

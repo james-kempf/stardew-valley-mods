@@ -119,6 +119,6 @@ The full field reference is `assets/SCHEMA.md`; `assets/_example/` is a minimal 
 1. Copy `assets/_example/` to `assets/<name>/`, edit `manifest.json` (name, seed, params, asset order) and `palette.json`.
 2. Add layers, props, farmers, text and effects; every asset has an `id` that the validator reports.
 3. `python3 -I tools/cover/compile.py <name> --out-dir /tmp/<name>`; fix any validator output.
-4. Add the cover to the `MOD` map in `check.sh` and the covers list in this README.
+4. Add the cover to the `MOD` map in `check.sh`, to `tools/cover/covers.json` (cover -> mod and the CLI `args` its committed cover was rendered with; used by the pixel editor) and to the covers list in this README.
 5. `tools/cover/render.sh <Mod>/nexus <name>` to write `cover.svg` and `cover.png`.
 6. Reuse the shared look: the same text presets and the reference farmer; don't copy another mod's composition.

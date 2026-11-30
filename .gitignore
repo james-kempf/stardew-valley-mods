@@ -30,3 +30,7 @@ tools/cover/font/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# pixel editor backups
+*.png.bak
+tools/cover/assets/**/*.bak
