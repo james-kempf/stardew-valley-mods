@@ -12,7 +12,6 @@ Wear a ring outdoors in a thunderstorm and each 10 in-game minutes there is a ve
 
 ```bbcode
 [size=5][b]Deadly Lightning[/b][/size]
-
 Rings attract lightning. If you wear a ring outdoors during a thunderstorm, there's a very small chance on each 10-minute clock tick that lightning strikes you and knocks you out, just like running out of health in the mines: you wake up at the clinic and lose items the usual way.
 
 [size=4][b]What it does[/b][/size]
@@ -93,7 +92,4 @@ Host only. Strikes a player right away; without an argument it strikes you. It i
 
 [size=4][b]Version[/b][/size]
 1.0.0 - Initial release.
-
-[size=4][b]Credits[/b][/size]
-Cover text uses the 'Stardew Valley' font by RRDome ([url=https://fontstruct.com/fontstructions/show/1254619]https://fontstruct.com/fontstructions/show/1254619[/url]).
 ```

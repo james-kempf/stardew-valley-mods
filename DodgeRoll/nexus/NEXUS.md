@@ -112,7 +112,4 @@ Example (defaults):
 
 [size=4][b]Version[/b][/size]
 1.0.0 - Initial release.
-
-[size=4][b]Credits[/b][/size]
-Cover text uses the 'Stardew Valley' font by RRDome ([url=https://fontstruct.com/fontstructions/show/1254619]https://fontstruct.com/fontstructions/show/1254619[/url]).
 ```

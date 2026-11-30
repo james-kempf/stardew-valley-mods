@@ -1,0 +1,106 @@
+name: Nexus release
+
+# Builds and uploads every mod whose folder changed on push to main.
+# Needs the repo secret NEXUS_API_KEY and ids in nexus.json.
+# Nexus rejects a version it already has, so bump <Version> in the csproj
+# for a mod to publish it; unchanged versions are skipped.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: Mod folder to force-release (blank = detect from changes)
+        required: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      mods: ${{ steps.find.outputs.mods }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: find
+        env:
+          BEFORE: ${{ github.event.before }}
+          FORCE: ${{ inputs.mod }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$FORCE" ]]; then
+            mods=("$FORCE")
+          else
+            base="$BEFORE"
+            if [[ -z "$base" || "$base" =~ ^0+$ ]] || ! git cat-file -e "$base" 2>/dev/null; then
+              base="$(git rev-parse HEAD~1 2>/dev/null || git hash-object -t tree /dev/null)"
+            fi
+            mods=()
+            for proj in */*.csproj; do
+              dir="${proj%%/*}"
+              if ! git diff --quiet "$base" HEAD -- "$dir"; then mods+=("$dir"); fi
+            done
+          fi
+          json="$(printf '%s\n' "${mods[@]:-}" | jq -R . | jq -sc 'map(select(length>0))')"
+          echo "mods=$json" >> "$GITHUB_OUTPUT"
+          echo "Mods to release: $json"
+
+  release:
+    needs: detect
+    if: needs.detect.outputs.mods != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mod: ${{ fromJson(needs.detect.outputs.mods) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+
+      - id: meta
+        run: |
+          set -euo pipefail
+          mod="${{ matrix.mod }}"
+          version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$mod/$mod.csproj" | head -1)"
+          mod_id="$(jq -r --arg m "$mod" '.[$m].mod_id // empty' nexus.json)"
+          file_id="$(jq -r --arg m "$mod" '.[$m].file_id // empty' nexus.json)"
+          if [[ -z "$file_id" ]]; then
+            echo "::notice::$mod has no file_id in nexus.json; skipping upload"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+          {
+            echo "version=$version"; echo "mod_id=$mod_id"; echo "file_id=$file_id"
+            echo "message=$(git log -1 --pretty=%s | cut -c1-200)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build release zip
+        if: steps.meta.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          mod="${{ matrix.mod }}"
+          dotnet build "$mod/$mod.csproj" -c Release --no-incremental -nologo -v minimal -p:EnableModDeploy=false
+          zip="$(find "$mod/bin/Release" -name '*.zip' | head -1)"
+          test -n "$zip"
+          mkdir -p dist && cp "$zip" dist/
+          echo "ZIP=dist/$(basename "$zip")" >> "$GITHUB_ENV"
+
+      - name: Upload to Nexus Mods
+        if: steps.meta.outputs.skip != 'true'
+        uses: Nexus-Mods/upload-action@v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUS_API_KEY }}
+          file_id: ${{ steps.meta.outputs.file_id }}
+          filename: ${{ env.ZIP }}
+          version: ${{ steps.meta.outputs.version }}
+          display_name: ${{ matrix.mod }} ${{ steps.meta.outputs.version }}
+          description: ${{ steps.meta.outputs.message }}
+          update_mod_version: 'true'
+          mod_id: ${{ steps.meta.outputs.mod_id }}
+          changelog: ${{ steps.meta.outputs.message }}
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.meta.outputs.skip != 'true'
+        with:
+          name: ${{ matrix.mod }}
+          path: dist/*.zip
+          if-no-files-found: ignore

@@ -10,9 +10,7 @@ Load a save that has a local co-op farmhand and split-screen opens automatically
 
 ```bbcode
 [size=5][b]Auto Split-Screen Co-op[/b][/size]
-
 Load a save that has a local co-op farmhand, and the mod opens split-screen and loads that farmhand into the second screen for you. You don't press Start or pick a slot. Saves without an eligible farmhand load single player as normal.
-
 [size=4][b]What it does[/b][/size]
 [list]
 [*]After a save finishes loading on the main screen, the mod opens a second screen using the game's own split-screen call (the same one the vanilla "press Start to join" menu makes).
@@ -68,7 +66,6 @@ The mod reads the host's input from the game's Gamepad Mode setting and last inp
 The mod never gives the host's controller to player 2. If you set PlayerIndex to the controller the host is playing on, it logs a warning and uses Auto instead.
 
 [b]Upgrading from 1.0.0:[/b] HostUsesKeyboard was removed. The mod updates config.json on first launch: the old default (PlayerIndex One with HostUsesKeyboard true) becomes Auto, and any other PlayerIndex is kept.
-
 Example:
 [code]{
   "ConfigVersion": 1,
@@ -103,7 +100,4 @@ The mod uses no Harmony patches and calls only the game's own split-screen and f
 [size=4][b]Version[/b][/size]
 1.1.0 - Fixed the host losing its controller on Steam Deck and other gamepad hosts (player 2 was given controller One). New PlayerIndex default Auto picks a free controller. HostUsesKeyboard removed (detected automatically); existing configs are migrated.
 1.0.0 - Initial release.
-
-[size=4][b]Credits[/b][/size]
-Cover text uses the 'Stardew Valley' font by RRDome ([url=https://fontstruct.com/fontstructions/show/1254619]https://fontstruct.com/fontstructions/show/1254619[/url]).
 ```
