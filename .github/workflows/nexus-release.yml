@@ -47,15 +47,15 @@ jobs:
   release:
     needs: detect
     if: needs.detect.outputs.mods != '[]'
-    runs-on: ubuntu-latest
+    # Self-hosted: the build needs the game + SMAPI DLLs, which can't be put on a
+    # GitHub-hosted runner (proprietary). Runner lives on the dev machine.
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix:
         mod: ${{ fromJson(needs.detect.outputs.mods) }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with: { dotnet-version: 8.0.x }
 
       - id: meta
         run: |
@@ -78,7 +78,8 @@ jobs:
         run: |
           set -euo pipefail
           mod="${{ matrix.mod }}"
-          dotnet build "$mod/$mod.csproj" -c Release --no-incremental -nologo -v minimal -p:EnableModDeploy=false
+          dotnet build "$mod/$mod.csproj" -c Release --no-incremental -nologo -v minimal -p:EnableModDeploy=false \
+            "-p:GamePath=$HOME/.local/share/Steam/steamapps/common/Stardew Valley"
           zip="$(find "$mod/bin/Release" -name '*.zip' | head -1)"
           test -n "$zip"
           mkdir -p dist && cp "$zip" dist/
