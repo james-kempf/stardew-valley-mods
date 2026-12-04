@@ -30,7 +30,7 @@ farmer asset exists.
 
 ## Asset files
 - layer: `{"ops": [...]}`; ops `fill{c}`, `rect{x,y,w,h,c}`, `dither{x,y,w,h,a,b,phase?}`, `px{x,y,c}`, `disc{cx,cy,r,c}`.
-- prop: `{x, y, m, outline?, rows: [...], cmap: {char: key}}`; `.` is transparent, `m` integer scale, outline is `ink`.
+- prop (already a text grid: ASCII `rows` + `cmap` legend, no separate grid format): `{x, y, m, outline?, rows: [...], cmap: {char: key}}`; `.` is transparent, `m` integer scale, outline is `ink`.
 - farmer: `{x, y, m, frame: null|[x0,y0,w,h], calls: [[method, args...], ...]}`; built from
   `reference/default_farmer.py` via `farmer_anatomy.Figure`; methods move, mirror, swap, shear, drop_rows, hide,
   recolor, draw (trailing dict = kwargs, e.g. `{"replace": true}`), redraw. A `rows` key is rejected.

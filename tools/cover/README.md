@@ -114,6 +114,42 @@ assets/<cover>/
 
 The full field reference is `assets/SCHEMA.md`; `assets/_example/` is a minimal working cover.
 
+## Authoring and review tools
+
+All take grid-cell coordinates (256x144 grid, 5px per cell) and need only Pillow (`python3 -I`). Outputs default to `$COVER_SCRATCH` or `/tmp/cover-scratch/`; pass `--out FILE` to choose. Each prints the output path. Keep outputs out of the repo.
+
+```bash
+tools/cover/zoom.sh <png> 100 50 48 32 [--cell 20]   # crop + nearest-neighbour upscale + grid labelled every 8 cells (yellow x, cyan y)
+tools/cover/zoom.sh <png>                            # whole image with grid labels
+tools/cover/sheet.sh a.png b.png c.png [--crop x y w h] [--cols N]   # labelled A, B, C... contact sheet for best-of-N
+tools/cover/compare.sh <png> <ref.png>               # side by side + size and unique colour counts; refs go in reference-local/ (gitignored)
+```
+
+`compile.py` also prints style warnings (`warning: style: ...` on stderr; `--quiet` hides them, `--strict` makes them errors). They never change the SVG and never fail `check.sh`:
+
+| Check | Level | Meaning |
+|---|---|---|
+| colour key not in palette | error | also rejected by the compiler |
+| near-duplicate colours | warning | two used palette entries within 6 per channel (accidental shade); the fixed reference farmer is exempt |
+| more than 8 colours in one asset | warning | aim for 4-6 ramp shades; farmer assets exempt |
+| orphan single pixel | warning | a non-`ink` cell in a `prop` sprite with no same-colour 8-neighbour |
+
+Implemented in `cover/style.py`; thresholds are constants at its top.
+
+### Transforms
+
+`cover/transforms.py` has pure helpers on the prop representation (`rows` + `cmap`): `mirror(rows, "h"|"v")`, `recolor(cmap, {old: new})`, `add_outline(rows, cmap, key, sides="udlr", diagonal=False)` (selective outline in a dark non-black palette key), `drop_shadow(rows, cmap, key, dx, dy)`, `dither_fill(w, h, a, b, level 0..16)` (Bayer 4x4). CLI: `python3 -I tools/cover/cover/transforms.py mirror|recolor|outline|shadow <prop.json> [args]` prints the new prop JSON to stdout.
+
+### Text-grid sprites
+
+Props are already ASCII grids: `rows` of characters (`.` transparent) plus a `cmap` legend (`char -> palette key`), see `assets/SCHEMA.md`. No separate format exists or is needed.
+
+### Pixel-editor loop
+
+Agent drafts assets and renders; the user tweaks them in `tools/pixel-editor`; the agent re-reads the saved asset JSON. See `tools/pixel-editor/README.md`.
+
+The project skill `.claude/skills/pixel-artist/SKILL.md` ties these into a style guide and a review loop.
+
 ## Adding a cover
 
 1. Copy `assets/_example/` to `assets/<name>/`, edit `manifest.json` (name, seed, params, asset order) and `palette.json`.

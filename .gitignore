@@ -34,3 +34,7 @@ __pycache__/
 # pixel editor backups
 *.png.bak
 tools/cover/assets/**/*.bak
+
+# Local style references (may contain game assets; never commit)
+tools/cover/reference-local/*
+!tools/cover/reference-local/README.md

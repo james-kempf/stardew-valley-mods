@@ -15,7 +15,7 @@ from . import text
 from .canvas import Canvas, CanvasError
 from .emit import emit
 from .palette import make_palette
-from . import validate
+from . import style, validate
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.environ.get("COVER_ASSETS") or os.path.join(HERE, "assets")
@@ -150,10 +150,14 @@ def build_canvas(cover, overrides=None, assets_root=None):
     return cv, pal, params, man
 
 
-def compile_cover(cover, out_dir, overrides=None, assets_root=None):
-    """Write out_dir/cover.svg; returns (svg path, list of validator errors)."""
-    cv, pal, params, _ = build_canvas(cover, overrides, assets_root)
+def compile_cover(cover, out_dir, overrides=None, assets_root=None, warnings=None):
+    """Write out_dir/cover.svg; returns (svg path, list of validator errors).
+    Style warnings (cover/style.py) are appended to `warnings` when a list is given; they never fail the build."""
+    cv, pal, params, man = build_canvas(cover, overrides, assets_root)
+    s_err, s_warn = style.check(cv, pal, {a["id"]: a["type"] for a in man["assets"]})
+    if warnings is not None:
+        warnings.extend(s_warn)
     os.makedirs(out_dir, exist_ok=True)
     svg = os.path.join(out_dir, "cover.svg")
     emit(cv, svg, pal, params.get("name") or " ".join(params.get("title", [])) or cover)
-    return svg, validate.validate_canvas(cv) + validate.validate_svg(svg)
+    return svg, validate.validate_canvas(cv) + validate.validate_svg(svg) + s_err

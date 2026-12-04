@@ -24,12 +24,20 @@ def main(argv):
     ap.add_argument("--ribbon")
     ap.add_argument("--scene")
     ap.add_argument("--name")
+    ap.add_argument("--strict", action="store_true", help="treat style warnings as errors")
+    ap.add_argument("--quiet", action="store_true", help="hide style warnings")
     a = ap.parse_args(argv)
     cover = a.cover or "coop"
     if not os.path.isdir(os.path.join(ASSETS, cover)):
         sys.exit(f"compile: no assets/{cover}")
+    warns = []
     svg, errs = compile_cover(cover, a.out_dir, {"title": a.title, "tagline": a.tagline, "ribbon": a.ribbon,
-                                                  "scene": a.scene, "name": a.name})
+                                                  "scene": a.scene, "name": a.name}, warnings=warns)
+    if a.strict:
+        errs = errs + warns
+    elif not a.quiet:
+        for w in warns:
+            print("warning: " + w, file=sys.stderr)
     for e in errs:
         print(e)
     return 1 if errs else 0

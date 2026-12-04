@@ -55,6 +55,12 @@ Uses the cover font, rasterised server-side by the same code path as `tools/cove
 
 Expand "Flat PNG mode" in the right panel. Pick a repo PNG (`<Mod>/nexus/*.png`, `tools/cover/**/*.png`) and Load, or Open file / drag a PNG in. Saving a flat PNG does not touch `cover.svg` and the next cover render overwrites it; use it for one-off touch-ups only. Without the server, open `index.html` directly (Open file + Download; no components, no text tool). `POST /api/file` only writes inside the repo, to `.png`, with a PNG body, and writes `REL.bak` once.
 
+## Agent + editor loop
+
+1. The agent drafts the component (a `props/*.json` sprite or layer) and renders it with `tools/cover/render.sh`, then reviews with `tools/cover/zoom.sh`.
+2. The user opens the same component in this editor (`python3 tools/pixel-editor/serve.py`, search `cover/id`), tweaks pixels and saves with Ctrl+S. Props are rewritten in place (`rows`/`cmap`); layers become `rect` runs; effect/farmer/text components are baked to a new layer (see Component kinds).
+3. The user tells the agent it is saved. The agent re-reads the asset JSON (and `manifest.json` if baked), treats those edits as authoritative, and continues without overwriting them; further changes are small targeted edits, then re-render and `tools/cover/check.sh`. Never edit a file the user is mid-editing without asking.
+
 ## Grid cell size
 
 Editing happens on a logical grid. Covers are 1280x720 drawn at 5px per pixel, so the editor works on 256x144 logical pixels; native sprites use 1. On load the finest uniform NxN block size (2..32) is auto-detected, else 1. Change it with "Grid cell" + Apply (re-reads the source; asks before discarding edits). Saving re-exports at full size with nearest-neighbor (no smoothing); unchanged pixels round-trip exactly. If the image is not uniform at the chosen cell size, the top-left pixel of each block is sampled and a warning is shown. Semi-transparent pixels can lose a bit of precision because browser canvases store premultiplied alpha.
