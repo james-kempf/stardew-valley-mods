@@ -1,0 +1,643 @@
+# MineBosses PixelLab request list (plan 20261205-mine-bosses, task T2).
+# Nothing here has been sent. Each command was previewed without --confirm (exit 3, NOT SENT).
+# To send an approved entry: run its command unchanged from the repo root with --confirm appended (T8 only).
+# Sheet entries need their boss base image first (depends_on). Their previews ran with a blank 48x48 stand-in
+# at the same relative path, so the body shown in the preview differs only in the first_frame bytes.
+
+plan_id: 20261205-mine-bosses
+task_id: T2
+generated: "2026-12-05"
+skill: "~/.claude/skills/pixellab/SKILL.md"
+run_from: .  # the repo root
+balance:  # live `pixellab.py balance`, 2026-12-05
+  credits_usd: 0.0
+  subscription: trial
+  generations_left: 34
+  generations_total: 40
+style_defaults:
+  bosses: "pixflux 48x48, no_background, view low top-down, direction south-east (faces down-right per asset_contract), selective outline, medium shading, medium detail"
+  animation_rows: "sheet --reference <base> (auto picks /animate-with-text-v3: cheapest, tie with pixminimax), frame size from the 48x48 reference, no_background"
+  tiles: "pixflux 64x64, background kept, high top-down, lineless"
+  items: "pixflux, no_background, single color outline, basic shading"
+band_themes:
+  brown: "1-30 Brown Earth: brown dirt and rock caverns, copper, quartz"
+  shadow: "31-39 Shadow/Dark Caves: pitch-black gray rock, golems, bats"
+  frost: "40-69 Frozen Earth: icy blue rock, snowy floors, frost jellies, frozen tears"
+  castle: "70-79 Frozen Castle: blue brick castle walls, icy dungeon stone, skeletons"
+  lava: "80-109 Lava & Purple Earth: dark purple earth, glowing magma pools, shadow shamans"
+  crimson: "110-119 Crimson Magma: deep crimson stone, volcanic floor, mystic stones"
+totals:
+  required: {requests: 27, generations: 27}
+  optional: {requests: 18, generations: 18}
+  grand_total: {requests: 45, generations: 45}
+  over_balance_by: 11
+recommended_subset:
+  generations: 33
+  leaves: 1
+  rationale: "All required entries (6 boss bases; move, attack and death rows for every boss; souls; weapons; gate+altar) plus the 6 arena tilesheets. Idle and special rows (12) stay placeholders. A failed request is still charged, so approve the arenas last if headroom matters."
+  order: "boss bases first (sheets need them as reference), then their rows, then items/objects, then arenas"
+  ids:
+    - boss-brown-base
+    - boss-brown-move
+    - boss-brown-attack
+    - boss-brown-death
+    - boss-shadow-base
+    - boss-shadow-move
+    - boss-shadow-attack
+    - boss-shadow-death
+    - boss-frost-base
+    - boss-frost-move
+    - boss-frost-attack
+    - boss-frost-death
+    - boss-castle-base
+    - boss-castle-move
+    - boss-castle-attack
+    - boss-castle-death
+    - boss-lava-base
+    - boss-lava-move
+    - boss-lava-attack
+    - boss-lava-death
+    - boss-crimson-base
+    - boss-crimson-move
+    - boss-crimson-attack
+    - boss-crimson-death
+    - items-souls
+    - items-weapons
+    - objects-gate-altar
+    - arena-brown-tiles
+    - arena-shadow-tiles
+    - arena-frost-tiles
+    - arena-castle-tiles
+    - arena-lava-tiles
+    - arena-crimson-tiles
+requests:
+  - id: boss-brown-base
+    tier: required
+    purpose: "Rockjaw the Burrow King (1-30 Brown Earth): base frame facing down-right; reference for its 5 animation rows"
+    endpoint: "/create-image-pixflux"
+    size: "48x48"
+    frames: 1
+    prompt: "giant rock crab mine boss with a brown boulder shell, huge stone pincers, amber eyes, dirt clods on its legs, single creature, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-boss-brown/image.png
+    asset_contract_target: "MineBosses/assets/bosses/brown.png (reference only; not placed in the sheet directly)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"giant rock crab mine boss with a brown boulder shell, huge stone pincers, amber eyes, dirt clods on its legs, single creature, Stardew Valley style pixel art\",\"image_size\":{\"width\":48,\"height\":48},\"no_background\":true,\"view\":\"low top-down\",\"direction\":\"south-east\",\"outline\":\"selective outline\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-boss-brown"
+  - id: boss-brown-idle
+    tier: optional
+    purpose: "Rockjaw the Burrow King row 0 idle (4 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-brown-base
+    size: "48x48 per frame"
+    frames: 4
+    prompt: "idle breathing loop, pincers twitching, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*4/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-brown-idle/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/brown.png row 0 (y=0, 4 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 4 --reference pixellab/mb-boss-brown/image.png --action 'idle breathing loop, pincers twitching, facing down-right' --name mb-brown-idle"
+  - id: boss-brown-move
+    tier: required
+    purpose: "Rockjaw the Burrow King row 1 move (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-brown-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "scuttling sideways on crab legs, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-brown-move/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/brown.png row 1 (y=48, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-brown/image.png --action 'scuttling sideways on crab legs, facing down-right' --name mb-brown-move"
+  - id: boss-brown-attack
+    tier: required
+    purpose: "Rockjaw the Burrow King row 2 attack (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-brown-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "snapping both big pincers forward, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-brown-attack/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/brown.png row 2 (y=96, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-brown/image.png --action 'snapping both big pincers forward, facing down-right' --name mb-brown-attack"
+  - id: boss-brown-special
+    tier: optional
+    purpose: "Rockjaw the Burrow King row 3 special (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-brown-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "burrowing down into the dirt then bursting out, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-brown-special/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/brown.png row 3 (y=144, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-brown/image.png --action 'burrowing down into the dirt then bursting out, facing down-right' --name mb-brown-special"
+  - id: boss-brown-death
+    tier: required
+    purpose: "Rockjaw the Burrow King row 4 death (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-brown-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "shell cracking apart and crumbling into a pile of rocks, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-brown-death/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/brown.png row 4 (y=192, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-brown/image.png --action 'shell cracking apart and crumbling into a pile of rocks, facing down-right' --name mb-brown-death"
+  - id: boss-shadow-base
+    tier: required
+    purpose: "The Gloam Golem (31-39 Shadow/Dark Caves): base frame facing down-right; reference for its 5 animation rows"
+    endpoint: "/create-image-pixflux"
+    size: "48x48"
+    frames: 1
+    prompt: "hulking dark gray stone golem mine boss with heavy fists, faint violet glow leaking from cracks, glowing pale eyes in the darkness, single creature, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-boss-shadow/image.png
+    asset_contract_target: "MineBosses/assets/bosses/shadow.png (reference only; not placed in the sheet directly)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"hulking dark gray stone golem mine boss with heavy fists, faint violet glow leaking from cracks, glowing pale eyes in the darkness, single creature, Stardew Valley style pixel art\",\"image_size\":{\"width\":48,\"height\":48},\"no_background\":true,\"view\":\"low top-down\",\"direction\":\"south-east\",\"outline\":\"selective outline\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-boss-shadow"
+  - id: boss-shadow-idle
+    tier: optional
+    purpose: "The Gloam Golem row 0 idle (4 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-shadow-base
+    size: "48x48 per frame"
+    frames: 4
+    prompt: "idle breathing loop, cracks pulsing faintly, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*4/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-shadow-idle/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/shadow.png row 0 (y=0, 4 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 4 --reference pixellab/mb-boss-shadow/image.png --action 'idle breathing loop, cracks pulsing faintly, facing down-right' --name mb-shadow-idle"
+  - id: boss-shadow-move
+    tier: required
+    purpose: "The Gloam Golem row 1 move (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-shadow-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "lumbering heavy walk, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-shadow-move/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/shadow.png row 1 (y=48, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-shadow/image.png --action 'lumbering heavy walk, facing down-right' --name mb-shadow-move"
+  - id: boss-shadow-attack
+    tier: required
+    purpose: "The Gloam Golem row 2 attack (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-shadow-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "raising both fists and slamming the ground, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-shadow-attack/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/shadow.png row 2 (y=96, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-shadow/image.png --action 'raising both fists and slamming the ground, facing down-right' --name mb-shadow-attack"
+  - id: boss-shadow-special
+    tier: optional
+    purpose: "The Gloam Golem row 3 special (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-shadow-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "dark violet aura pulse while summoning, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-shadow-special/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/shadow.png row 3 (y=144, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-shadow/image.png --action 'dark violet aura pulse while summoning, facing down-right' --name mb-shadow-special"
+  - id: boss-shadow-death
+    tier: required
+    purpose: "The Gloam Golem row 4 death (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-shadow-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "crumbling into dark gravel and dust, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-shadow-death/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/shadow.png row 4 (y=192, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-shadow/image.png --action 'crumbling into dark gravel and dust, facing down-right' --name mb-shadow-death"
+  - id: boss-frost-base
+    tier: required
+    purpose: "Hoarfrost Matron (40-69 Frozen Earth): base frame facing down-right; reference for its 5 animation rows"
+    endpoint: "/create-image-pixflux"
+    size: "48x48"
+    frames: 1
+    prompt: "giant frost jelly slime mine boss, translucent icy blue body, crown of ice crystals, frozen core inside, single creature, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-boss-frost/image.png
+    asset_contract_target: "MineBosses/assets/bosses/frost.png (reference only; not placed in the sheet directly)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"giant frost jelly slime mine boss, translucent icy blue body, crown of ice crystals, frozen core inside, single creature, Stardew Valley style pixel art\",\"image_size\":{\"width\":48,\"height\":48},\"no_background\":true,\"view\":\"low top-down\",\"direction\":\"south-east\",\"outline\":\"selective outline\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-boss-frost"
+  - id: boss-frost-idle
+    tier: optional
+    purpose: "Hoarfrost Matron row 0 idle (4 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-frost-base
+    size: "48x48 per frame"
+    frames: 4
+    prompt: "idle wobbling jelly loop, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*4/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-frost-idle/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/frost.png row 0 (y=0, 4 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 4 --reference pixellab/mb-boss-frost/image.png --action 'idle wobbling jelly loop, facing down-right' --name mb-frost-idle"
+  - id: boss-frost-move
+    tier: required
+    purpose: "Hoarfrost Matron row 1 move (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-frost-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "squishy slime hop, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-frost-move/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/frost.png row 1 (y=48, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-frost/image.png --action 'squishy slime hop, facing down-right' --name mb-frost-move"
+  - id: boss-frost-attack
+    tier: required
+    purpose: "Hoarfrost Matron row 2 attack (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-frost-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "jiggling then firing ice shards outward in a ring, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-frost-attack/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/frost.png row 2 (y=96, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-frost/image.png --action 'jiggling then firing ice shards outward in a ring, facing down-right' --name mb-frost-attack"
+  - id: boss-frost-special
+    tier: optional
+    purpose: "Hoarfrost Matron row 3 special (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-frost-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "stretching and splitting apart into smaller jellies, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-frost-special/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/frost.png row 3 (y=144, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-frost/image.png --action 'stretching and splitting apart into smaller jellies, facing down-right' --name mb-frost-special"
+  - id: boss-frost-death
+    tier: required
+    purpose: "Hoarfrost Matron row 4 death (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-frost-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "melting into a puddle of icy water, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-frost-death/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/frost.png row 4 (y=192, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-frost/image.png --action 'melting into a puddle of icy water, facing down-right' --name mb-frost-death"
+  - id: boss-castle-base
+    tier: required
+    purpose: "The Frozen Knight (70-79 Frozen Castle): base frame facing down-right; reference for its 5 animation rows"
+    endpoint: "/create-image-pixflux"
+    size: "48x48"
+    frames: 1
+    prompt: "skeleton knight mine boss in frost-rimed blue steel armor, tattered cape, icy longsword, glowing blue eyes, single creature, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-boss-castle/image.png
+    asset_contract_target: "MineBosses/assets/bosses/castle.png (reference only; not placed in the sheet directly)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"skeleton knight mine boss in frost-rimed blue steel armor, tattered cape, icy longsword, glowing blue eyes, single creature, Stardew Valley style pixel art\",\"image_size\":{\"width\":48,\"height\":48},\"no_background\":true,\"view\":\"low top-down\",\"direction\":\"south-east\",\"outline\":\"selective outline\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-boss-castle"
+  - id: boss-castle-idle
+    tier: optional
+    purpose: "The Frozen Knight row 0 idle (4 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-castle-base
+    size: "48x48 per frame"
+    frames: 4
+    prompt: "idle breathing loop, cape swaying, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*4/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-castle-idle/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/castle.png row 0 (y=0, 4 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 4 --reference pixellab/mb-boss-castle/image.png --action 'idle breathing loop, cape swaying, facing down-right' --name mb-castle-idle"
+  - id: boss-castle-move
+    tier: required
+    purpose: "The Frozen Knight row 1 move (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-castle-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "marching walk with sword held ready, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-castle-move/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/castle.png row 1 (y=48, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-castle/image.png --action 'marching walk with sword held ready, facing down-right' --name mb-castle-move"
+  - id: boss-castle-attack
+    tier: required
+    purpose: "The Frozen Knight row 2 attack (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-castle-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "lunging forward with a sword thrust, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-castle-attack/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/castle.png row 2 (y=96, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-castle/image.png --action 'lunging forward with a sword thrust, facing down-right' --name mb-castle-attack"
+  - id: boss-castle-special
+    tier: optional
+    purpose: "The Frozen Knight row 3 special (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-castle-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "throwing a bone overhand, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-castle-special/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/castle.png row 3 (y=144, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-castle/image.png --action 'throwing a bone overhand, facing down-right' --name mb-castle-special"
+  - id: boss-castle-death
+    tier: required
+    purpose: "The Frozen Knight row 4 death (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-castle-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "armor falling apart into a pile of bones, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-castle-death/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/castle.png row 4 (y=192, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-castle/image.png --action 'armor falling apart into a pile of bones, facing down-right' --name mb-castle-death"
+  - id: boss-lava-base
+    tier: required
+    purpose: "Shadow Shaman Ascendant (80-109 Lava & Purple Earth): base frame facing down-right; reference for its 5 animation rows"
+    endpoint: "/create-image-pixflux"
+    size: "48x48"
+    frames: 1
+    prompt: "tall hooded shadow shaman mine boss in dark purple robes, glowing magenta eyes, bone staff with a floating fireball, single creature, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-boss-lava/image.png
+    asset_contract_target: "MineBosses/assets/bosses/lava.png (reference only; not placed in the sheet directly)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"tall hooded shadow shaman mine boss in dark purple robes, glowing magenta eyes, bone staff with a floating fireball, single creature, Stardew Valley style pixel art\",\"image_size\":{\"width\":48,\"height\":48},\"no_background\":true,\"view\":\"low top-down\",\"direction\":\"south-east\",\"outline\":\"selective outline\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-boss-lava"
+  - id: boss-lava-idle
+    tier: optional
+    purpose: "Shadow Shaman Ascendant row 0 idle (4 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-lava-base
+    size: "48x48 per frame"
+    frames: 4
+    prompt: "idle hovering loop, robes swaying, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*4/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-lava-idle/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/lava.png row 0 (y=0, 4 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 4 --reference pixellab/mb-boss-lava/image.png --action 'idle hovering loop, robes swaying, facing down-right' --name mb-lava-idle"
+  - id: boss-lava-move
+    tier: required
+    purpose: "Shadow Shaman Ascendant row 1 move (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-lava-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "floating glide with robes trailing, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-lava-move/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/lava.png row 1 (y=48, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-lava/image.png --action 'floating glide with robes trailing, facing down-right' --name mb-lava-move"
+  - id: boss-lava-attack
+    tier: required
+    purpose: "Shadow Shaman Ascendant row 2 attack (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-lava-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "casting a fireball from the staff, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-lava-attack/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/lava.png row 2 (y=96, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-lava/image.png --action 'casting a fireball from the staff, facing down-right' --name mb-lava-attack"
+  - id: boss-lava-special
+    tier: optional
+    purpose: "Shadow Shaman Ascendant row 3 special (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-lava-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "vanishing into purple smoke and reappearing, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-lava-special/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/lava.png row 3 (y=144, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-lava/image.png --action 'vanishing into purple smoke and reappearing, facing down-right' --name mb-lava-special"
+  - id: boss-lava-death
+    tier: required
+    purpose: "Shadow Shaman Ascendant row 4 death (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-lava-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "dissolving into purple smoke, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-lava-death/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/lava.png row 4 (y=192, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-lava/image.png --action 'dissolving into purple smoke, facing down-right' --name mb-lava-death"
+  - id: boss-crimson-base
+    tier: required
+    purpose: "The Crimson Colossus (110-119 Crimson Magma): base frame facing down-right; reference for its 5 animation rows"
+    endpoint: "/create-image-pixflux"
+    size: "48x48"
+    frames: 1
+    prompt: "massive magma rock giant mine boss with deep crimson stone plates, glowing orange lava cracks, ember sparks, single creature, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-boss-crimson/image.png
+    asset_contract_target: "MineBosses/assets/bosses/crimson.png (reference only; not placed in the sheet directly)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"massive magma rock giant mine boss with deep crimson stone plates, glowing orange lava cracks, ember sparks, single creature, Stardew Valley style pixel art\",\"image_size\":{\"width\":48,\"height\":48},\"no_background\":true,\"view\":\"low top-down\",\"direction\":\"south-east\",\"outline\":\"selective outline\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-boss-crimson"
+  - id: boss-crimson-idle
+    tier: optional
+    purpose: "The Crimson Colossus row 0 idle (4 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-crimson-base
+    size: "48x48 per frame"
+    frames: 4
+    prompt: "idle breathing loop, lava cracks pulsing, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*4/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-crimson-idle/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/crimson.png row 0 (y=0, 4 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 4 --reference pixellab/mb-boss-crimson/image.png --action 'idle breathing loop, lava cracks pulsing, facing down-right' --name mb-crimson-idle"
+  - id: boss-crimson-move
+    tier: required
+    purpose: "The Crimson Colossus row 1 move (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-crimson-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "stomping heavy walk, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-crimson-move/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/crimson.png row 1 (y=48, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-crimson/image.png --action 'stomping heavy walk, facing down-right' --name mb-crimson-move"
+  - id: boss-crimson-attack
+    tier: required
+    purpose: "The Crimson Colossus row 2 attack (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-crimson-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "slamming fists into the ground with a magma burst, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-crimson-attack/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/crimson.png row 2 (y=96, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-crimson/image.png --action 'slamming fists into the ground with a magma burst, facing down-right' --name mb-crimson-attack"
+  - id: boss-crimson-special
+    tier: optional
+    purpose: "The Crimson Colossus row 3 special (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-crimson-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "enraged roar with flames bursting from its cracks, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-crimson-special/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/crimson.png row 3 (y=144, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-crimson/image.png --action 'enraged roar with flames bursting from its cracks, facing down-right' --name mb-crimson-special"
+  - id: boss-crimson-death
+    tier: required
+    purpose: "The Crimson Colossus row 4 death (6 frames)"
+    endpoint: "/animate-with-text-v3 (sheet --endpoint auto)"
+    depends_on: boss-crimson-base
+    size: "48x48 per frame"
+    frames: 6
+    prompt: "cooling to black rock and crumbling apart, facing down-right"
+    expected_cost: 1  # preview: "expected cost: 1 generation(s) (ceil(48*48*6/65536), min 1 (PixelLab MCP guide))"
+    output: pixellab/mb-crimson-death/sheet.png
+    asset_contract_target: "MineBosses/assets/bosses/crimson.png row 4 (y=192, 6 x 48x48)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" sheet --frames 6 --reference pixellab/mb-boss-crimson/image.png --action 'cooling to black rock and crumbling apart, facing down-right' --name mb-crimson-death"
+  - id: arena-brown-tiles
+    tier: optional
+    purpose: "Arena tilesheet for band brown (1-30 Brown Earth)"
+    endpoint: "/create-image-pixflux"
+    size: "64x64"
+    frames: 1
+    prompt: "tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Brown Earth theme: row 1 four brown dirt cave floor with pebbles tiles, row 2 four brown rock cave wall tiles, row 3 four decoration tiles: wooden mine support beam, hanging lantern, copper ore rock, quartz crystal, row 4 four cracked dirt and loose rubble tiles, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-arena-brown/image.png
+    asset_contract_target: "MineBosses/assets/arenas/brown_tiles.png (rows: floor, wall, decoration, hazard)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Brown Earth theme: row 1 four brown dirt cave floor with pebbles tiles, row 2 four brown rock cave wall tiles, row 3 four decoration tiles: wooden mine support beam, hanging lantern, copper ore rock, quartz crystal, row 4 four cracked dirt and loose rubble tiles, Stardew Valley style pixel art\",\"image_size\":{\"width\":64,\"height\":64},\"no_background\":false,\"view\":\"high top-down\",\"outline\":\"lineless\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-arena-brown"
+  - id: arena-shadow-tiles
+    tier: optional
+    purpose: "Arena tilesheet for band shadow (31-39 Shadow/Dark Caves)"
+    endpoint: "/create-image-pixflux"
+    size: "64x64"
+    frames: 1
+    prompt: "tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Shadow/Dark Caves theme: row 1 four dark gray stone cave floor tiles, row 2 four black and gray cave rock wall tiles, row 3 four decoration tiles: unlit torch, gray boulder, stalagmite, geode rock, row 4 four edge of a pitch-black pit tiles, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-arena-shadow/image.png
+    asset_contract_target: "MineBosses/assets/arenas/shadow_tiles.png (rows: floor, wall, decoration, hazard)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Shadow/Dark Caves theme: row 1 four dark gray stone cave floor tiles, row 2 four black and gray cave rock wall tiles, row 3 four decoration tiles: unlit torch, gray boulder, stalagmite, geode rock, row 4 four edge of a pitch-black pit tiles, Stardew Valley style pixel art\",\"image_size\":{\"width\":64,\"height\":64},\"no_background\":false,\"view\":\"high top-down\",\"outline\":\"lineless\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-arena-shadow"
+  - id: arena-frost-tiles
+    tier: optional
+    purpose: "Arena tilesheet for band frost (40-69 Frozen Earth)"
+    endpoint: "/create-image-pixflux"
+    size: "64x64"
+    frames: 1
+    prompt: "tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Frozen Earth theme: row 1 four snowy icy blue cave floor tiles, row 2 four icy blue rock cave wall tiles, row 3 four decoration tiles: ice crystals, frozen tear gem, snow drift, aquamarine rock, row 4 four slippery blue ice patch tiles, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-arena-frost/image.png
+    asset_contract_target: "MineBosses/assets/arenas/frost_tiles.png (rows: floor, wall, decoration, hazard)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Frozen Earth theme: row 1 four snowy icy blue cave floor tiles, row 2 four icy blue rock cave wall tiles, row 3 four decoration tiles: ice crystals, frozen tear gem, snow drift, aquamarine rock, row 4 four slippery blue ice patch tiles, Stardew Valley style pixel art\",\"image_size\":{\"width\":64,\"height\":64},\"no_background\":false,\"view\":\"high top-down\",\"outline\":\"lineless\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-arena-frost"
+  - id: arena-castle-tiles
+    tier: optional
+    purpose: "Arena tilesheet for band castle (70-79 Frozen Castle)"
+    endpoint: "/create-image-pixflux"
+    size: "64x64"
+    frames: 1
+    prompt: "tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Frozen Castle theme: row 1 four frosted blue stone brick dungeon floor tiles, row 2 four blue brick castle wall tiles, row 3 four decoration tiles: icy stone pillar, bone pile, iron brazier, frozen banner, row 4 four cracked ice floor tile tiles, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-arena-castle/image.png
+    asset_contract_target: "MineBosses/assets/arenas/castle_tiles.png (rows: floor, wall, decoration, hazard)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Frozen Castle theme: row 1 four frosted blue stone brick dungeon floor tiles, row 2 four blue brick castle wall tiles, row 3 four decoration tiles: icy stone pillar, bone pile, iron brazier, frozen banner, row 4 four cracked ice floor tile tiles, Stardew Valley style pixel art\",\"image_size\":{\"width\":64,\"height\":64},\"no_background\":false,\"view\":\"high top-down\",\"outline\":\"lineless\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-arena-castle"
+  - id: arena-lava-tiles
+    tier: optional
+    purpose: "Arena tilesheet for band lava (80-109 Lava & Purple Earth)"
+    endpoint: "/create-image-pixflux"
+    size: "64x64"
+    frames: 1
+    prompt: "tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Lava & Purple Earth theme: row 1 four dark purple earth cave floor tiles, row 2 four dark purple rock wall tiles, row 3 four decoration tiles: fire quartz crystal, ruby rock, purple mushroom, dark stalagmite, row 4 four glowing orange magma pool tiles, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-arena-lava/image.png
+    asset_contract_target: "MineBosses/assets/arenas/lava_tiles.png (rows: floor, wall, decoration, hazard)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Lava & Purple Earth theme: row 1 four dark purple earth cave floor tiles, row 2 four dark purple rock wall tiles, row 3 four decoration tiles: fire quartz crystal, ruby rock, purple mushroom, dark stalagmite, row 4 four glowing orange magma pool tiles, Stardew Valley style pixel art\",\"image_size\":{\"width\":64,\"height\":64},\"no_background\":false,\"view\":\"high top-down\",\"outline\":\"lineless\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-arena-lava"
+  - id: arena-crimson-tiles
+    tier: optional
+    purpose: "Arena tilesheet for band crimson (110-119 Crimson Magma)"
+    endpoint: "/create-image-pixflux"
+    size: "64x64"
+    frames: 1
+    prompt: "tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Crimson Magma theme: row 1 four deep crimson volcanic stone floor tiles, row 2 four dark crimson rock wall tiles, row 3 four decoration tiles: mystic stone, gold ore rock, ember vent, obsidian spike, row 4 four bright molten lava tiles, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-arena-crimson/image.png
+    asset_contract_target: "MineBosses/assets/arenas/crimson_tiles.png (rows: floor, wall, decoration, hazard)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"tileset sheet of 16 square 16x16 tiles in a 4x4 grid, top-down mine cave arena, Crimson Magma theme: row 1 four deep crimson volcanic stone floor tiles, row 2 four dark crimson rock wall tiles, row 3 four decoration tiles: mystic stone, gold ore rock, ember vent, obsidian spike, row 4 four bright molten lava tiles, Stardew Valley style pixel art\",\"image_size\":{\"width\":64,\"height\":64},\"no_background\":false,\"view\":\"high top-down\",\"outline\":\"lineless\",\"shading\":\"medium shading\",\"detail\":\"medium detail\"}' --name mb-arena-crimson"
+  - id: items-souls
+    tier: required
+    purpose: "Soul item icons for all 6 bands (Objects {ModId}_Soul_<band>)"
+    endpoint: "/create-image-pixflux"
+    size: "96x16 (6 x 16x16)"
+    frames: 1
+    prompt: "six boss soul inventory item icons in one row, each 16x16, glowing soul orbs with a wisp tail, left to right: brown earthen soul, dark gray shadow soul, icy blue frost soul, pale blue frozen castle soul, purple and orange lava soul, deep crimson magma soul, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-souls/image.png
+    asset_contract_target: "MineBosses/assets/items/souls.png (brown, shadow, frost, castle, lava, crimson)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"six boss soul inventory item icons in one row, each 16x16, glowing soul orbs with a wisp tail, left to right: brown earthen soul, dark gray shadow soul, icy blue frost soul, pale blue frozen castle soul, purple and orange lava soul, deep crimson magma soul, Stardew Valley style pixel art\",\"image_size\":{\"width\":96,\"height\":16},\"no_background\":true,\"outline\":\"single color outline\",\"shading\":\"basic shading\"}' --name mb-souls"
+  - id: items-weapons
+    tier: required
+    purpose: "Weapon icons, 2 per boss: brown_A Rockjaw Cleaver (sword); brown_B Burrower's Maul (club); shadow_A Gloamshard Dagger; shadow_B Golemheart Hammer; frost_A Rimefang Rapier; frost_B Glacier Mallet; castle_A Knight's Rimeblade (sword); castle_B Castellan's Dirk (dagger); lava_A Umbral Hexblade (sword); lava_B Shaman's Fang (dagger); crimson_A Crimson Greatsword; crimson_B Magmacore Hammer"
+    endpoint: "/create-image-pixflux"
+    size: "192x16 (12 x 16x16)"
+    frames: 1
+    prompt: "twelve weapon inventory icons in one row, each 16x16, diagonal pointing up-right, left to right: stone cleaver sword with a brown crab-claw blade, heavy brown rock maul, dark gray shard dagger with violet glow, gray stone golem hammer, icy blue rapier, blue glacier ice mallet, frosted blue steel longsword, small bone-handled ice dirk, purple shadow hexblade sword, curved purple fang dagger, crimson greatsword with glowing lava edge, black magma rock hammer with orange core, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-weapons/image.png
+    asset_contract_target: "MineBosses/assets/items/weapons.png (brown_A, brown_B, ... crimson_B)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"twelve weapon inventory icons in one row, each 16x16, diagonal pointing up-right, left to right: stone cleaver sword with a brown crab-claw blade, heavy brown rock maul, dark gray shard dagger with violet glow, gray stone golem hammer, icy blue rapier, blue glacier ice mallet, frosted blue steel longsword, small bone-handled ice dirk, purple shadow hexblade sword, curved purple fang dagger, crimson greatsword with glowing lava edge, black magma rock hammer with orange core, Stardew Valley style pixel art\",\"image_size\":{\"width\":192,\"height\":16},\"no_background\":true,\"outline\":\"single color outline\",\"shading\":\"basic shading\"}' --name mb-weapons"
+  - id: objects-gate-altar
+    tier: required
+    purpose: "Fog gate (BigCraftable {ModId}_FogGate) and floor-120 soul altar in one 32x32 request (16x32 alone is below the 32x32 minimum area)"
+    endpoint: "/create-image-pixflux"
+    size: "32x32 (left 16x32 gate, right 16x32 altar)"
+    frames: 1
+    prompt: "two mine objects side by side, each 16 pixels wide and 32 tall: left a rough stone archway fog gate filled with swirling white and violet fog, right a dark stone soul altar pedestal with a glowing soul orb on top, Stardew Valley style pixel art"
+    expected_cost: 1  # preview: "expected cost: 1 generation"
+    output: pixellab/mb-gate-altar/image.png
+    asset_contract_target: "MineBosses/assets/gate.png (x 0-15) and MineBosses/assets/altar.png (x 16-31)"
+    preview: {exit: 3, result: NOT SENT}
+    command: "python3 -I \"$HOME/.claude/skills/pixellab/scripts/pixellab.py\" call /create-image-pixflux '{\"description\":\"two mine objects side by side, each 16 pixels wide and 32 tall: left a rough stone archway fog gate filled with swirling white and violet fog, right a dark stone soul altar pedestal with a glowing soul orb on top, Stardew Valley style pixel art\",\"image_size\":{\"width\":32,\"height\":32},\"no_background\":true,\"view\":\"low top-down\",\"outline\":\"selective outline\",\"shading\":\"medium shading\"}' --name mb-gate-altar"

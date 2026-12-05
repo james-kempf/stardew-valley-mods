@@ -1,0 +1,13 @@
+{
+  "$schema": "https://smapi.io/schemas/manifest.json",
+  "Name": "Mine Bosses",
+  "Author": "Jomeeze",
+  "Version": "%ProjectVersion%",
+  "Description": "Breaking rocks in the mines can reveal a fog gate to a boss arena; defeat the boss for a soul to trade for a unique weapon on floor 120.",
+  "UniqueID": "Jomeeze.MineBosses",
+  "EntryDll": "MineBosses.dll",
+  "MinimumApiVersion": "4.5.0",
+  "Dependencies": [
+    { "UniqueID": "spacechase0.GenericModConfigMenu", "IsRequired": false }
+  ]
+}

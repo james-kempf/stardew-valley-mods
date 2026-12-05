@@ -1,0 +1,55 @@
+{
+  "name": "Mine Bosses",
+  "seed": 1205,
+  "palette": "palette.json",
+  "bg": "s1",
+  "params": {
+    "title": [
+      "Mine Bosses"
+    ],
+    "ribbon": "",
+    "scene": "none"
+  },
+  "assets": [
+    {
+      "id": "wall",
+      "type": "effect",
+      "file": "effects/wall.py"
+    },
+    {
+      "id": "floor",
+      "type": "effect",
+      "file": "effects/floor.py"
+    },
+    {
+      "id": "fog",
+      "type": "effect",
+      "file": "effects/fog.py"
+    },
+    {
+      "id": "boss",
+      "type": "effect",
+      "file": "effects/boss.py"
+    },
+    {
+      "id": "veil",
+      "type": "effect",
+      "file": "effects/veil.py"
+    },
+    {
+      "id": "frame",
+      "type": "effect",
+      "file": "effects/frame.py"
+    },
+    {
+      "id": "spill",
+      "type": "effect",
+      "file": "effects/spill.py"
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "file": "text/title.json"
+    }
+  ]
+}

@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DeadlyLightning", "DeadlyLi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PerformanceBundle", "PerformanceBundle\PerformanceBundle.csproj", "{D14426B9-12FD-4A4D-9525-E5CD5CE63626}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MineBosses", "MineBosses\MineBosses.csproj", "{2CA18A64-6425-4EF8-8865-AAED385E1CED}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -36,5 +38,9 @@ Global
 		{D14426B9-12FD-4A4D-9525-E5CD5CE63626}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D14426B9-12FD-4A4D-9525-E5CD5CE63626}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D14426B9-12FD-4A4D-9525-E5CD5CE63626}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2CA18A64-6425-4EF8-8865-AAED385E1CED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2CA18A64-6425-4EF8-8865-AAED385E1CED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2CA18A64-6425-4EF8-8865-AAED385E1CED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2CA18A64-6425-4EF8-8865-AAED385E1CED}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

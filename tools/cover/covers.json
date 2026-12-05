@@ -2,5 +2,6 @@
   "coop":   { "mod": "AutoSplitScreenCoop", "args": {} },
   "action": { "mod": "DodgeRoll",           "args": {} },
   "storm":  { "mod": "DeadlyLightning",     "args": {} },
-  "speed":  { "mod": "PerformanceBundle",   "args": {} }
+  "speed":  { "mod": "PerformanceBundle",   "args": {} },
+  "abyss":  { "mod": "MineBosses",          "args": { "title": ["Mine Bosses"] } }
 }
