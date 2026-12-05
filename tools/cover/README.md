@@ -5,7 +5,7 @@ Makes a mod's Nexus cover, `<Mod>/nexus/cover.svg` and `cover.png` (1280x720). T
 | Cover | Mod | Scene |
 |---|---|---|
 | `coop` (default) | AutoSplitScreenCoop | Wooden title sign with a ribbon, sky, hills, fence and a monitor split into P1 and P2 panes, each with a farmer. |
-| `action` | DodgeRoll | Torch-lit mine cavern; the farmer rolls as a ball away from a slime, with afterimages and dust. |
+| `action` | DodgeRoll | Mine cavern after the game's brown levels (amber boulder wall under a dark void, timber frame, lanterns, ladder, barrel, vines, scratched dirt floor with a rocky lip); the farmer rolls as a ball away from a slime, with afterimages and dust. |
 | `storm` | DeadlyLightning | Night thunderstorm; a bolt hits the raised hand of the farmer. Title stacked on the right. |
 | `speed` | PerformanceBundle | Summer morning; the farmer sprints past a giant hourglass. Title stacked top-right. |
 

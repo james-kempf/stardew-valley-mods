@@ -1,1 +1,29 @@
-{"x": 22, "y": 90, "m": 2, "rows": ["...............LLLd......", "...........LLLLLLLLLLd...", "........LLLhhLLLLLLLLLd..", "......LLhhhhhLLLLLLLLLLd.", ".....LLLhhhLLLLLLeeLLeed.", "....LLLLLhhLLLLLLeeLLeed.", "...LLLLLLLLLLLLLLeeLLeed.", "..LLLLLLLLLLLLLLLLLLLdd..", ".LLLLLLLLLLLLLLLLLLLLdd..", ".LLLLLLLLLLLLLLLLLLLdd...", "LLLLLLLLLLLLLLLLLLLdd....", "dLLLLLLLLLLLLLLLLddd.....", "ddLLLLLLLLLLLLLdddd......", ".dddddddddddddddd........", "..ddddddddddddd.........."], "cmap": {"L": "sl1", "d": "sl0", "h": "sl2", "e": "ink"}}
+{
+ "x": 22,
+ "y": 90,
+ "m": 2,
+ "rows": [
+  "...............LLLd.....",
+  "...........LLLLLLLLLLd..",
+  ".........LLhhLLLLLLLLLd.",
+  ".......LLhhhhLLLLLLLLLLd",
+  "......LLhhhhLLLLLALLALLd",
+  ".....LLLLhhLLLLLLeLLeLLd",
+  "....LLLLLLLLLLLLLeLLeLLd",
+  "...LLLLLLLLLLLLLLLLLLLLd",
+  "...LLLLLLLLLLLLLLLLLLLdd",
+  "..LLLLLLLLLLLLLLLLLLLdd.",
+  "..LLLLLLLLLLLLLLLLLLdd..",
+  "..dLLLLLLLLLLLLLLLddd...",
+  "..ddLLLLLLLLLLLLdddd....",
+  "...ddddddddddddddd......",
+  ".....ddddddddddd........"
+ ],
+ "cmap": {
+  "e": "ink",
+  "d": "sl0",
+  "L": "sl1",
+  "h": "sl2",
+  "A": "white"
+ }
+}

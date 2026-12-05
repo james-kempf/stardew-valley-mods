@@ -17,14 +17,49 @@
   },
   "assets": [
     {
-      "id": "cave",
+      "id": "wall",
       "type": "effect",
-      "file": "effects/cave.py"
+      "file": "effects/wall.py"
     },
     {
-      "id": "flame",
+      "id": "floor",
+      "type": "effect",
+      "file": "effects/floor.py"
+    },
+    {
+      "id": "timbers",
+      "type": "effect",
+      "file": "effects/timbers.py"
+    },
+    {
+      "id": "foliage",
+      "type": "effect",
+      "file": "effects/foliage.py"
+    },
+    {
+      "id": "lantern",
       "type": "prop",
-      "file": "props/flame.json"
+      "file": "props/lantern.json"
+    },
+    {
+      "id": "lantern_wall",
+      "type": "prop",
+      "file": "props/lantern_wall.json"
+    },
+    {
+      "id": "vine",
+      "type": "prop",
+      "file": "props/vine.json"
+    },
+    {
+      "id": "vine_beam",
+      "type": "prop",
+      "file": "props/vine_beam.json"
+    },
+    {
+      "id": "barrel",
+      "type": "prop",
+      "file": "props/barrel.json"
     },
     {
       "id": "title",

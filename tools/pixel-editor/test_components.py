@@ -66,67 +66,67 @@ class Components(Base):
     def test_list_has_all_covers_and_native_flags(self):
         items = comp.list_components(self.env)
         self.assertEqual({i["cover"] for i in items}, {"coop", "action", "storm", "speed"})
-        flame = next(i for i in items if i["id"] == "flame")
-        self.assertTrue(flame["native"]); self.assertEqual(flame["affects"], ["action"])
-        self.assertFalse(next(i for i in items if i["id"] == "cave")["native"])
+        lantern = next(i for i in items if i["id"] == "lantern")
+        self.assertTrue(lantern["native"]); self.assertEqual(lantern["affects"], ["action"])
+        self.assertFalse(next(i for i in items if i["id"] == "wall")["native"])
 
     def test_unedited_prop_roundtrip_reproduces_committed_svg(self):
-        r = comp.save(self.env, "action", "flame", self.post_data("action", "flame"), rasterize=False)
+        r = comp.save(self.env, "action", "lantern", self.post_data("action", "lantern"), rasterize=False)
         self.assertTrue(r["ok"], r)
         svg = open(os.path.join(self.tmp, "DodgeRoll/nexus/cover.svg")).read()
         self.assertEqual(svg, committed_svg(self.env, "action"))
 
     def test_unedited_bake_of_effect_reproduces_committed_svg(self):
-        r = comp.save(self.env, "action", "cave", self.post_data("action", "cave"), rasterize=False)
+        r = comp.save(self.env, "action", "wall", self.post_data("action", "wall"), rasterize=False)
         self.assertTrue(r["ok"] and r["baked"] and [x["cover"] for x in r["regenerated"]] == ["action"], r)
         man = comp.manifest_of(self.env, "action")
-        cave = next(a for a in man["assets"] if a["id"] == "cave")
-        self.assertEqual((cave["type"], cave["file"]), ("layer", "layers/cave.json"))
+        wall = next(a for a in man["assets"] if a["id"] == "wall")
+        self.assertEqual((wall["type"], wall["file"]), ("layer", "layers/wall.json"))
         self.assertTrue(os.path.exists(os.path.join(self.env.assets, "action", "manifest.json.bak")))
-        self.assertTrue(os.path.exists(os.path.join(self.env.assets, "action", "effects", "cave.py")))
+        self.assertTrue(os.path.exists(os.path.join(self.env.assets, "action", "effects", "wall.py")))
         svg = open(os.path.join(self.tmp, "DodgeRoll/nexus/cover.svg")).read()
         self.assertEqual(svg, committed_svg(self.env, "action"))
 
     def test_edit_changes_svg_and_bak_is_one_time(self):
-        def paint(cells, d): cells[d["cells"].index(next(i for i in d["cells"] if i >= 0))] = "ink"
-        spec_path = os.path.join(self.env.assets, "action/props/flame.json")
+        def paint(cells, d): cells[next(n for n, c in enumerate(cells) if c not in (None, "white"))] = "white"
+        spec_path = os.path.join(self.env.assets, "action/props/lantern.json")
         orig = open(spec_path).read()
-        comp.save(self.env, "action", "flame", self.post_data("action", "flame", paint), rasterize=False)
+        comp.save(self.env, "action", "lantern", self.post_data("action", "lantern", paint), rasterize=False)
         self.assertNotEqual(open(spec_path).read(), orig)
         self.assertEqual(open(spec_path + ".bak").read(), orig)
-        comp.save(self.env, "action", "flame", self.post_data("action", "flame"), rasterize=False)
+        comp.save(self.env, "action", "lantern", self.post_data("action", "lantern"), rasterize=False)
         self.assertEqual(open(spec_path + ".bak").read(), orig)
         self.assertNotEqual(open(os.path.join(self.tmp, "DodgeRoll/nexus/cover.svg")).read(), committed_svg(self.env, "action"))
 
     @unittest.skipUnless(HAVE_RASTER, "inkscape/magick missing")
     def test_save_writes_png_too(self):
-        r = comp.save(self.env, "action", "flame", self.post_data("action", "flame"))
+        r = comp.save(self.env, "action", "lantern", self.post_data("action", "lantern"))
         self.assertTrue(r["ok"], r)
         png = open(os.path.join(self.tmp, "DodgeRoll/nexus/cover.png"), "rb").read()
         self.assertTrue(png.startswith(serve.PNG_MAGIC))
 
     def test_bad_formats_rejected_and_nothing_written(self):
-        good = self.post_data("action", "flame")
+        good = self.post_data("action", "lantern")
         before = tree_hash(self.env.assets)
         cases = [{**good, "cells": good["cells"][:-1]}, {**good, "w": good["w"] + 1},
                  {**good, "cells": ["nope"] + good["cells"][1:]}, {**good, "cells": [5] * len(good["cells"])},
                  {"w": "x", "h": 1, "cells": []}, [], {**good, "w": 0, "h": 0, "cells": []}]
         for bad in cases:
             with self.assertRaises(comp.ApiError) as cm:
-                comp.save(self.env, "action", "flame", bad, rasterize=False)
+                comp.save(self.env, "action", "lantern", bad, rasterize=False)
             self.assertEqual(cm.exception.code, 400)
-        big = self.post_data("action", "cave")
+        big = self.post_data("action", "wall")
         big = {**big, "w": 100, "h": 100, "cells": [None] * 10000}
         with self.assertRaises(comp.ApiError):
-            comp.save(self.env, "action", "cave", big, rasterize=False)   # effect needs 256x144
+            comp.save(self.env, "action", "wall", big, rasterize=False)   # effect needs 256x144
         self.assertEqual(before, tree_hash(self.env.assets))
 
     def test_trial_compile_failure_writes_nothing(self):
-        d = self.post_data("action", "flame")
+        d = self.post_data("action", "lantern")
         wide = {"w": 250, "h": 10, "cells": ["ink"] * 2500}   # sprite would leave the canvas
         before = tree_hash(self.env.assets)
         with self.assertRaises(comp.ApiError) as cm:
-            comp.save(self.env, "action", "flame", wide, rasterize=False)
+            comp.save(self.env, "action", "lantern", wide, rasterize=False)
         self.assertEqual(cm.exception.code, 422)
         self.assertEqual(before, tree_hash(self.env.assets))
 
@@ -141,20 +141,20 @@ class Components(Base):
         m = json.load(open(mp)); m["assets"][1]["file"] = "../../../../etc/passwd"
         json.dump(m, open(mp, "w"))
         with self.assertRaises(comp.ApiError) as cm:
-            comp.get_component(self.env, "action", "flame")
+            comp.get_component(self.env, "action", "lantern")
         self.assertEqual(cm.exception.code, 400)
 
     def test_preview_returns_svg_without_writing(self):
         before = tree_hash(self.tmp)
-        svg = comp.preview(self.env, "action", "flame", self.post_data("action", "flame"))
+        svg = comp.preview(self.env, "action", "lantern", self.post_data("action", "lantern"))
         self.assertTrue(svg.startswith("<svg")); self.assertEqual(before, tree_hash(self.tmp))
 
     def test_shared_component_regenerates_all_affected(self):
         m2 = os.path.join(self.env.assets, "speed", "manifest.json")
-        m = json.load(open(m2)); m["assets"].append({"id": "flame2", "type": "prop", "file": "../action/props/flame.json"})
+        m = json.load(open(m2)); m["assets"].append({"id": "flame2", "type": "prop", "file": "../action/props/lantern.json"})
         json.dump(m, open(m2, "w"))
         self.assertEqual(sorted(comp.list_components(self.env)[0]["affects"]) and
-                         next(i for i in comp.list_components(self.env) if i["id"] == "flame" and i["cover"] == "action")["affects"],
+                         next(i for i in comp.list_components(self.env) if i["id"] == "lantern" and i["cover"] == "action")["affects"],
                          ["action", "speed"])
 
 
@@ -203,13 +203,13 @@ class Http(Base):
         self.assertEqual(self.req("GET", "/api/component?cover=../..&id=x")[0], 404)
         self.assertEqual(self.req("GET", "/api/component?cover=action&id=../../x")[0], 404)
         self.assertEqual(self.req("GET", "/api/cover?cover=../..")[0], 404)
-        d = self.post_data("action", "flame")
-        self.assertEqual(self.req("POST", "/api/component?cover=action&id=flame", d, {"Origin": "http://evil.example"})[0], 403)
-        self.assertEqual(self.req("POST", "/api/component?cover=action&id=flame", {"w": 1})[0], 400)
+        d = self.post_data("action", "lantern")
+        self.assertEqual(self.req("POST", "/api/component?cover=action&id=lantern", d, {"Origin": "http://evil.example"})[0], 403)
+        self.assertEqual(self.req("POST", "/api/component?cover=action&id=lantern", {"w": 1})[0], 400)
 
     def test_http_save_roundtrip_and_glyphs(self):
-        d = self.post_data("action", "flame")
-        st, body = self.req("POST", "/api/component?cover=action&id=flame", d)
+        d = self.post_data("action", "lantern")
+        st, body = self.req("POST", "/api/component?cover=action&id=lantern", d)
         self.assertEqual(st, 200, body)
         self.assertTrue(json.loads(body)["ok"] or not HAVE_RASTER)
         st, body = self.req("GET", "/api/glyphs?text=Hi")
@@ -269,7 +269,7 @@ class LayerOrder(Base):
         for cover in ("action", "storm"):
             orig = self.mtext(cover)
             order = self.ids(cover)
-            swapped = [order[1], order[0]] + order[2:]
+            swapped = [order[-1]] + order[1:-1] + [order[0]]   # first and last always overlap
             comp.save_order(self.env, cover, swapped, rasterize=False)
             mod = self.env.covers()[cover]["mod"]
             self.assertNotEqual(open(os.path.join(self.tmp, mod, "nexus/cover.svg")).read(), committed_svg(self.env, cover))
@@ -314,10 +314,10 @@ class LayerOrder(Base):
     def test_layers_info_runs_cover_each_asset_alone(self):
         d = comp.layers_info(self.env, "action")
         self.assertEqual([a["id"] for a in d["assets"]], self.ids())
-        flame = next(a for a in d["assets"] if a["id"] == "flame")
-        got = comp.get_component(self.env, "action", "flame")
+        lantern = next(a for a in d["assets"] if a["id"] == "lantern")
+        got = comp.get_component(self.env, "action", "lantern")
         n = sum(1 for c in got["cells"] if c >= 0)
-        self.assertGreaterEqual(sum(r[2] for r in flame["runs"]), n)   # alone paints at least what survives in the composite
+        self.assertGreaterEqual(sum(r[2] for r in lantern["runs"]), n)   # alone paints at least what survives in the composite
         self.assertTrue(all(not a["error"] for a in d["assets"]), [a["error"] for a in d["assets"]])
 
     def test_reorder_text_preserves_hand_formatting(self):
