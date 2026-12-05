@@ -57,9 +57,9 @@
       "file": "props/vine_beam.json"
     },
     {
-      "id": "barrel",
+      "id": "vine_left",
       "type": "prop",
-      "file": "props/barrel.json"
+      "file": "props/vine_left.json"
     },
     {
       "id": "title",

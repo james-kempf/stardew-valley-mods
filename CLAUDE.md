@@ -51,8 +51,14 @@ stardew-valley-mods/
     manifest.json
     content.json
     assets/
-  tools/cover/                   # cover generator: assets/<cover>/ (coop, action, storm, speed) built by compile.py; render.sh, check.sh, zoom.sh, sheet.sh, compare.sh, cover/ (canvas, text presets, validator, style, transforms), README.md
-  tools/pixel-editor/            # browser editor for cover components (assets in tools/cover/assets) with text tool; Ctrl+S rewrites the asset and regenerates cover.svg+png: `python3 tools/pixel-editor/serve.py` (README.md; flat PNG mode is secondary)
+  tools/cover/                   # this repo's cover sources: covers.json (cover -> mod, CLI args) and assets/<cover>/ (coop, action, storm, speed)
+```
+
+The cover engine and editor live in the user-level `pixel-artist` skill, not in this repo (run them from the repo root; they find `tools/cover/covers.json` from the current folder, or `$COVER_PROJECT`):
+
+```
+  ~/.claude/skills/pixel-artist/tools/cover/         # compile.py, render.sh, check.sh, zoom.sh, sheet.sh, compare.sh, cover/ (canvas, text presets, validator, style, transforms), reference/ (farmer), font/ (gitignored), README.md
+  ~/.claude/skills/pixel-artist/tools/pixel-editor/  # browser editor for cover components (assets in tools/cover/assets) with text tool; Ctrl+S rewrites the asset and regenerates cover.svg+png: `python3 ~/.claude/skills/pixel-artist/tools/pixel-editor/serve.py` (README.md; flat PNG mode is secondary)
 ```
 
 - One folder per mod. Add C# projects to the solution with `dotnet sln add <ModName>/<ModName>.csproj`.
@@ -215,11 +221,11 @@ Extract the StardewXnbHack Linux release into the game folder and run `./Stardew
 
 1. `<Mod>/NEXUS.md` holds two fenced blocks: **Short description** (plain text, at most 255 characters; state the count) and **Full description** (Nexus BBCode). Verify every claim against the code.
 2. Never put the user's real name or username in `NEXUS.md`, images, or any mod page text. The public handle is `Jomeeze`; use it for `Author`, UniqueIDs, and credits.
-3. `<Mod>/nexus/cover.svg` and `cover.png` (1280x720) are pixel art in the Stardew Valley style. Make them with `tools/cover/render.sh <Mod>/nexus <cover> ...` where `<cover>` is `coop|action|storm|speed` or a new `tools/cover/assets/<cover>/` (e.g. `--title`, `--ribbon` for coop, `--tagline` for action, storm and speed; full options in `tools/cover/README.md`). Don't draw them by hand.
+3. `<Mod>/nexus/cover.svg` and `cover.png` (1280x720) are pixel art in the Stardew Valley style. Make them with `~/.claude/skills/pixel-artist/tools/cover/render.sh <Mod>/nexus <cover> ...` where `<cover>` is `coop|action|storm|speed` or a new `tools/cover/assets/<cover>/` (e.g. `--title`, `--ribbon` for coop, `--tagline` for action, storm and speed; full options in `~/.claude/skills/pixel-artist/tools/cover/README.md`). Don't draw them by hand.
    - Each mod gets its own composition: a new `tools/cover/assets/<cover>/` (see "Adding a cover" in the README). Keep the shared pixel-art look and the Stardew Valley font; don't reuse another mod's layout.
-   - Run `tools/cover/check.sh` after any cover tooling change: it compiles and validates every cover on the 256x144 / 5px grid and reports `UNCHANGED`/`CHANGED` against each committed `cover.svg`. Re-render only covers whose change is intended.
-   - Pixel-art authoring and review (zoom with grid, best-of-N sheets, reference compare, style warnings, transforms, editor loop): use the `pixel-artist` skill (`.claude/skills/pixel-artist/SKILL.md`) and `tools/cover/README.md` "Authoring and review tools".
-   - Farmers on covers are built from the reference sprite data (`tools/cover/reference/default_farmer.py`), with pose edits as needed, not hand-redrawn (see that folder's README).
+   - Run `~/.claude/skills/pixel-artist/tools/cover/check.sh` after any cover tooling change: it compiles and validates every cover on the 256x144 / 5px grid and reports `UNCHANGED`/`CHANGED` against each committed `cover.svg`. Re-render only covers whose change is intended.
+   - Pixel-art authoring and review (zoom with grid, best-of-N sheets, reference compare, style warnings, transforms, editor loop): use the `pixel-artist` skill (`.claude/skills/pixel-artist/SKILL.md`) and `~/.claude/skills/pixel-artist/tools/cover/README.md` "Authoring and review tools".
+   - Farmers on covers are built from the reference sprite data (`~/.claude/skills/pixel-artist/tools/cover/reference/default_farmer.py`), with pose edits as needed, not hand-redrawn (see that folder's README).
 4. The cover font ("Stardew Valley" by RRDome) is FontStruct non-commercial with attribution required:
    - The full description must include: "Cover text uses the 'Stardew Valley' font by RRDome (https://fontstruct.com/fontstructions/show/1254619)."
    - Never commit the font file (it is gitignored).

@@ -1,11 +1,12 @@
 """Mine timbers after the game: a support frame (posts + bolted crossbeams) on the right and a
-wooden ladder climbing into the dark. Light from the top-left: lit left/top faces, ink on the
+wooden ladder climbing into the dark, and a lone post framing the left lantern (as in the PixelLab
+study DodgeRoll/nexus/pixellab-v1.png). Light from the top-left: lit left/top faces, ink on the
 shadow side, a one-cell crevice-dark cast shadow on the wall.
 """
 import importlib.util
 import os
 
-POSTS = ((188, 5, 7), (244, 5, 7))          # x, top, width; posts stand on the floor line
+POSTS = ((188, 5, 7), (244, 5, 7), (9, 44, 6))   # x, top, width; posts stand on the floor line
 BEAMS = ((180, 11, 256, 6), (184, 52, 256, 5))   # x0, y, x1 (exclusive), height
 FLOOR = 90
 LADDER = (62, 30, 13)                        # x, top, width (rails 2 wide)
@@ -67,7 +68,8 @@ def draw(cv, rng, params):
         beam(cv, *b)
     for (x, top, w) in POSTS:
         for (x0, y, x1, h) in BEAMS:
-            bolt(cv, x + w // 2 - 1, y + (h - 2) // 2)
+            if x0 <= x and y >= top:                 # only where the beam crosses this post
+                bolt(cv, x + w // 2 - 1, y + (h - 2) // 2)
     for (x0, y, x1, h) in BEAMS:                 # sawn end grain
         cv.rect(x0 + 1, y + 1, 2, h - 2, "wb3")
         cv.px(x0 + 2, y + h - 2, "wb1")

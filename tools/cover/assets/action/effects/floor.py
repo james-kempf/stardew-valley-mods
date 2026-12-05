@@ -1,10 +1,11 @@
-"""Mine floor after the game's brown levels (colours resampled from the reference screenshot).
+"""Mine floor after the game's brown levels, restyled after the PixelLab study
+(DodgeRoll/nexus/pixellab-v1.png).
 
-Deconstructed from the game: warm dirt that is reddish in shadow and orange-brown where lit; a
-staggered lattice of short dark diagonal scratches, each with a lit cell on its lower edge (a groove
-lit from the top-left); a few round pebbles (lit cap, dark crescent below); the wall's cast shadow
-along the top; and a lip of rounded rocks before the dark void along the bottom.
-The rng draw order is scratches, pebbles, then the rim rocks; keep it fixed.
+A broad pool of lit dirt (fl4) in the middle of the floor that falls off through dithered fl3 to dark
+fl2 toward the sides and the wall; the dirt is grainy with scattered specks (dark 1-2 cell flecks and
+a few lit grains) instead of a regular pattern; a few round pebbles (lit cap, dark crescent below); the
+wall's cast shadow along the top; and a lip of rounded rocks before the dark void along the bottom.
+The rng draw order is specks, pebbles, then the rim rocks; keep it fixed.
 """
 import importlib.util
 import math
@@ -16,18 +17,18 @@ FL = ["fl0", "fl1", "fl2", "fl3", "fl4"]
 
 
 def light(x, y):
-    v = 1.2 - 1.05 * math.hypot((x - 140) / 140.0, (y - 112) / 36.0)
-    v -= max(0, 6 - (y - HORIZON)) * 0.16      # cast shadow under the wall
+    v = 1.3 - 1.0 * math.hypot((x - 128) / 140.0, (y - 116) / 32.0)
+    v -= max(0, 5 - (y - HORIZON)) * 0.2       # cast shadow under the wall
     return v
 
 
 def level(x, y):
-    """1..3 base level (fl1..fl3); fl0 is for scratches and shadow, fl4 for highlights and glow."""
-    d = 1.0 + max(0.0, min(2.0, 2.2 * light(x, y)))
+    """1..4 base level (fl1 only in the wall's shadow, fl2 at the sides, fl4 in the lit pool)."""
+    d = 1.0 + max(0.0, min(3.0, 3.0 * light(x, y)))
     n = math.floor(d)
     if max(0.0, min(1.0, (d - n - 0.4) / 0.2)) > BAYER[y % 2][x % 2]:
         n += 1
-    return min(n, 3)
+    return max(1, min(n, 4))
 
 
 def rim(x):
@@ -41,24 +42,23 @@ def draw(cv, rng, params):
         for x in range(W):
             cv.px(x, y, FL[lv[y][x]])
 
-    # scratches: staggered lattice (9 x 6), "\" dashes 2-3 cells long, lit cell under the first one
-    for r, gy in enumerate(range(HORIZON + 4, H - 6, 6)):
-        for gx in range((r % 2) * 4 + 1, W, 9):
-            x, y = gx + rng.randrange(-1, 2), gy + rng.randrange(-1, 2)
-            if not (0 <= x < W - 3):
-                continue
-            b = lv[y][x]
-            n = rng.randrange(2, 4)
-            for i in range(n):
-                cv.px(x + i, y + i, FL[b - 1])
-            cv.px(x, y + 1, FL[b + 1])
+    # specks: dark flecks of 1-2 cells and a few lit grains
+    for _ in range(240):
+        x, y = rng.randrange(0, W - 1), rng.randrange(HORIZON + 1, H - 8)
+        b = lv[y][x]
+        if rng.random() < 0.8:
+            cv.px(x, y, FL[b - 1])
+            if rng.random() < 0.4:
+                cv.px(x + 1, y, FL[b - 1])
+        elif b < 4:
+            cv.px(x, y, FL[b + 1])
 
     # pebbles: round bumps, lit cap and dark crescent below
     for _ in range(14):
         x, y = rng.randrange(4, W - 4), rng.randrange(HORIZON + 8, H - 10)
         b = lv[y][x]
         for (i, j) in ((-1, 0), (0, 0), (1, 0), (0, -1), (-1, -1)):
-            cv.px(x + i, y + j, FL[b + 1] if j < 0 or i < 0 else FL[b])
+            cv.px(x + i, y + j, FL[min(4, b + 1)] if j < 0 or i < 0 else FL[b])
         for i in (-1, 0, 1):
             cv.px(x + i, y + 1, FL[b - 1])
 

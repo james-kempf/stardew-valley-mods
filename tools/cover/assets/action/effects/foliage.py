@@ -16,7 +16,7 @@ CLUMPS = (
     (100, 145, -90, 150, 6, 13),
     (254, 145, -115, 130, 7, 16),
 )
-RAMP = ["lf0", "lf1", "lf2", "lf3", "lf4"]
+RAMP = ["lf0", "lf1", "lf3", "lf4", "sl0"]   # brighter fronds, as in the PixelLab study
 
 
 def blade(cells, x0, y0, ang, length, back):

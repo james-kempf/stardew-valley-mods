@@ -12,10 +12,18 @@ RAMPS = (["wa0", "wa1", "wa2", "wa3", "wa4", "wa5"],
          ["fl0", "fl1", "fl2", "fl3", "fl4"],
          ["wb1", "wb2", "wb3"],
          ["st0", "st1", "st2", "st3"])
-UP = {}
-for ramp in RAMPS:
-    for i, k in enumerate(ramp):
-        UP[k] = ramp[i + 1:] or [k]
+
+
+def _up(ramps):
+    """key -> the brighter keys above it in its ramp (the last key maps to itself)."""
+    up = {}
+    for ramp in ramps:
+        for i, k in enumerate(ramp):
+            up[k] = ramp[i + 1:] or [k]
+    return up
+
+
+UP = _up(RAMPS)
 
 
 def steps(x, y, ix, iy, *radii):
@@ -27,7 +35,8 @@ def steps(x, y, ix, iy, *radii):
     return n
 
 
-def apply(cv):
+def apply(cv, ramps=RAMPS):
+    up = UP if ramps is RAMPS else _up(ramps)
     for (lx, ly, r0, r1, r2) in LIGHTS:
         for y in range(ly - r2 - 1, ly + r2 + 2):
             for x in range(lx - r2 - 1, lx + r2 + 2):
@@ -35,6 +44,6 @@ def apply(cv):
                     continue
                 n = steps(x, y, lx, ly, r0, r1, r2)
                 k = cv.grid[y][x]
-                if n and k in UP:
-                    cv.px(x, y, UP[k][min(n, len(UP[k])) - 1])
+                if n and k in up:
+                    cv.px(x, y, up[k][min(n, len(up[k])) - 1])
 
