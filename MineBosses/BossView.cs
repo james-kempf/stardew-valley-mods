@@ -61,8 +61,35 @@ internal sealed class BossView
         if (!Context.IsWorldReady)
             return;
         this.ResolveStrikes();
-        if (CurrentArena() is { } band && FindBoss(Game1.player.currentLocation, band) is { } boss)
+        Band? band = CurrentArena();
+        Monster? boss = band != null ? FindBoss(Game1.player.currentLocation, band) : null;
+        if (boss != null)
             ApplyAnim(boss);
+        UpdateGlow(band?.ArenaAmbientLight != null ? boss : null);
+    }
+
+    // ---------- Boss glow in dark arenas ----------
+
+    private const string GlowLightId = BandTable.ModId + "_BossGlow";
+
+    /// <summary>Pass the boss only in a dark arena, else null (removes the light). Keeps a light on the boss so its glowing eyes and mouth stay readable. Like vanilla
+    /// Ghost.updateAnimation it uses Game1.currentLightSources, which is per screen and cleared on warp.</summary>
+    private static void UpdateGlow(Monster? boss)
+    {
+        if (boss == null)
+        {
+            Game1.currentLightSources.Remove(GlowLightId);
+            return;
+        }
+        Vector2 center = boss.GetBoundingBox().Center.ToVector2();
+        if (Game1.currentLightSources.TryGetValue(GlowLightId, out LightSource? light))
+            light.position.Value = center;
+        else
+        {
+            // Light colors are subtracted: (65, 165, 45) leaves the boss's violet glow (~190, 90, 210).
+            Game1.currentLightSources.Add(GlowLightId, new LightSource(GlowLightId, LightSource.lantern, center, 2.5f, new Color(65, 165, 45),
+                LightSource.LightContext.None, 0, Game1.player.currentLocation.NameOrUniqueName));
+        }
     }
 
     private void ResolveStrikes()

@@ -52,6 +52,10 @@ internal sealed record Band(
     public string ArenaMapAsset => $"Maps/{ModId}_Arena_{this.Key}";
     public string ArenaTilesAsset => $"Maps/{ModId}_ArenaTiles_{this.Key}";
 
+    /// <summary>The arena map's "AmbientLight" property ("r g b", subtracted from the scene), or null for normal indoor
+    /// lighting. The shadow arena copies MineShaft.chooseLevelType's floors 31-39 dark-cave color (150, 150, 120).</summary>
+    public string? ArenaAmbientLight => this.Key == "shadow" ? "150 150 120" : null;
+
     public IEnumerable<WeaponStats> Weapons
     {
         get

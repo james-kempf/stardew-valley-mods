@@ -16,6 +16,7 @@ Breaking rocks on mine floors 1-119 can reveal a fog gate. Step through it to fi
 - **Six bosses, one per band of floors.** Each band has its own arena, boss, soul and two weapons (see the table below). Every boss enters phase 2 at 50% health: it waits 0.9 s between moves instead of 1.6 s, and its attacks get stronger.
 - **No retreat.** Once you're in a running fight, every warp out is blocked: warp totems, the Return Scepter, obelisks, map edges and the arena exit. A HUD message says "The fog holds you here until the fight is over." Blocked totems are not used up. You leave a running fight only by killing the boss, dying, passing out, or the 2am pass-out.
 - **Boss HUD.** Everyone in the fight sees the boss's name and health bar at the top of the screen. The bar turns orange-red in phase 2.
+- **Dark arena for the Gloam Golem.** Gloam Hollow uses the same lighting as the dark caves on floors 31-39, so a Glow Ring, torches and other light sources help. The Golem gives off a faint violet glow, so you can still see it. The other five arenas have normal lighting.
 - **Telegraphed area attacks.** Slam attacks show a red pulsing circle on the ground before they hit. Only players inside the circle at impact take damage.
 - **Souls.** When the boss dies, every participant who is in the arena at that moment gets one soul of that boss. You can fight the same boss again on later days, and souls stack.
 - **Soul altar on floor 120.** An altar on mine floor 120 opens a shop with all 12 boss weapons. Each weapon costs 1 soul of its boss and no gold, so one soul buys one of that boss's two weapons, your choice. The weapons can't be found in mine chests or monster drops, and you don't lose them when you die.
@@ -112,7 +113,6 @@ Expected behavior (based on how Stardew Valley 1.6 handles unknown data; not tes
 
 ## Known gaps
 
-- The Gloam Golem's arena is not darkened.
 - Bosses walk over decoration and hazard tiles. Hazard tiles are decorative and do no damage.
 - Hazard pools have hard edges (no transition tiles), and the small decoration tiles are plain.
 - Projectile looks (rocks, bones, fireballs, embers, ice shards) haven't been checked in game yet.
@@ -147,6 +147,7 @@ Solo:
 - [ ] A warp totem, the Return Scepter and map edges don't leave the arena during the fight (HUD message; the totem isn't used up).
 - [ ] `minebosses_kill` gives 1 soul, removes the gate and opens the exit, which returns you to the floor you came from.
 - [ ] Passing out at 2am leaves the arena.
+- [ ] `minebosses_fight shadow`: the arena is dark like floors 31-39, a Glow Ring or a placed torch lights it up around you, the Golem's eyes and glow stay visible, and the slam's red circle and the HP bar look normal. `minebosses_fight brown` (or any other band): normal lighting.
 - [ ] `harmony_summary` lists only the three patches above.
 - [ ] `minebosses_selftest` reports no failures.
 

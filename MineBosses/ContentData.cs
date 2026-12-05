@@ -264,6 +264,9 @@ internal sealed class ContentData
         var mapSize = new XSize(ArenaLayout.Width, ArenaLayout.Height);
 
         var map = new Map(band.ArenaName);
+        // Read per screen by GameLocation.setUpLocationSpecificFlair on entry (indoor map, so it sets Game1.ambientLight).
+        if (band.ArenaAmbientLight is { } ambient)
+            map.Properties["AmbientLight"] = ambient;
         var sheet = new TileSheet("z_" + band.ArenaName, map, band.ArenaTilesAsset, new XSize(4, 4), tileSize);
         map.AddTileSheet(sheet);
 

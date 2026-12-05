@@ -20,6 +20,7 @@ public static class SelfTest
         }
 
         BandLookup(Check);
+        ArenaLightCases(Check);
         ChanceClamp(Check);
         ExitLockMatrix(Check);
         GateCases(Check);
@@ -45,6 +46,13 @@ public static class SelfTest
         foreach (var (floor, band) in expected)
             check($"band lookup: floor {floor} -> {band ?? "none"}", BandTable.ForFloor(floor)?.Key == band);
         check("band lookup: ForArena round-trips every band", BandTable.All.All(b => BandTable.ForArena(b.ArenaName) == b));
+    }
+
+    // Catches: a second arena turning dark, or the shadow arena losing the vanilla floors 31-39 lighting.
+    private static void ArenaLightCases(Action<string, bool> check)
+    {
+        check("arena light: only the shadow arena is dark", BandTable.All.Where(b => b.ArenaAmbientLight != null).Select(b => b.Key).SequenceEqual(new[] { "shadow" }));
+        check("arena light: shadow uses the vanilla dark-cave color '150 150 120'", BandTable.ForKey("shadow")!.ArenaAmbientLight == "150 150 120");
     }
 
     private static void ChanceClamp(Action<string, bool> check)

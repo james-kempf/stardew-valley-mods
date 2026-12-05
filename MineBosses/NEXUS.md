@@ -29,7 +29,7 @@ Breaking rocks on mine floors 1-119 can reveal a [b]fog gate[/b]. Step through i
 [size=4][b]Bosses[/b][/size]
 [list]
 [*][b]Floors 1-30: Rockjaw the Burrow King.[/b] Burrow charge, rock-spit volley. Weapons: Rockjaw Cleaver (sword), Burrower's Maul (club).
-[*][b]Floors 31-39: The Gloam Golem.[/b] Ground slam, summons bats. Weapons: Gloamshard Dagger, Golemheart Hammer (club).
+[*][b]Floors 31-39: The Gloam Golem.[/b] Ground slam, summons bats. Its arena is as dark as the floors 31-39 caves: bring a Glow Ring or torches. The Golem's faint violet glow keeps it visible. Weapons: Gloamshard Dagger, Golemheart Hammer (club).
 [*][b]Floors 40-69: Hoarfrost Matron.[/b] Ice-shard ring, summons frost jellies. Weapons: Rimefang Rapier (stabbing sword), Glacier Mallet (club).
 [*][b]Floors 70-79: Sir Valdric, the Rimebound.[/b] Lunge, bone throw. Weapons: Knight's Rimeblade (sword), Castellan's Dirk (dagger).
 [*][b]Floors 80-109: Shadow Shaman Ascendant.[/b] Fireball volley, short teleport, summons a shadow brute. Weapons: Umbral Hexblade (sword), Shaman's Fang (dagger).
@@ -77,7 +77,6 @@ Change these with [url=https://www.nexusmods.com/stardewvalley/mods/5098]Generic
 
 [size=4][b]Known issues[/b][/size]
 [list]
-[*]The Gloam Golem's arena is not darkened yet.
 [*]Bosses can walk over decoration and hazard tiles. Hazard tiles are decorative and do no damage.
 [*]Projectile visuals haven't been checked in game yet.
 [/list]
