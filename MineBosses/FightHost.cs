@@ -24,6 +24,9 @@ internal sealed class FightHost
 
     private readonly FightBook Book = new();
     private readonly Dictionary<string, Monster> Bosses = new();
+    private readonly KillWatch Kills = new();
+    /// <summary>Entry floor per arena player, kept loaded until they leave the arena.</summary>
+    private readonly ReturnFloorBook ReturnFloors = new();
     /// <summary>Snapshot revision; starts at the clock so it keeps rising across host restarts.</summary>
     private long Revision = System.DateTime.UtcNow.Ticks;
 
@@ -95,7 +98,11 @@ internal sealed class FightHost
                 this.HandleJoin(msg, debug: false);
                 break;
             case MessageType.ParticipantLeft:
+                this.ReturnFloors.Forget(msg.PlayerId);
                 this.RemoveParticipant(this.Book.ForFightId(msg.FightId), msg.PlayerId, "left the arena");
+                break;
+            case MessageType.BossKillReport:
+                this.HandleKillReport(msg);
                 break;
         }
     }
@@ -144,6 +151,8 @@ internal sealed class FightHost
             this.SpawnBoss(band, arena, fightId);
 
         FightState state = this.Book.ForBand(band.Key)!;
+        this.ReturnFloors.Record(req.PlayerId, req.GateLevel, Messenger.NowMs);
+        this.ProtectFloors();
         this.Monitor.Log($"Player {req.PlayerId} {(outcome.Result == JoinResult.Started ? "started" : "joined")} the {band.Key} fight {fightId}.", LogLevel.Debug);
         // Snapshot first: it lists the joiner, so the lock engages as soon as they arrive (FightRules.IsLockedIn).
         this.BroadcastSnapshot(band, state);
@@ -155,6 +164,8 @@ internal sealed class FightHost
             Band = band.Key,
             FightId = fightId,
             GateLevel = req.GateLevel,
+            GateX = gate != null ? req.GateX : -1,
+            GateY = gate != null ? req.GateY : -1,
             OriginMineLevel = state.OriginMineLevel
         });
     }
@@ -201,6 +212,7 @@ internal sealed class FightHost
     {
         if (!Context.IsMainPlayer)
             return;
+        this.ReturnFloors.Forget(e.Peer.PlayerID);
         foreach (FightState state in this.Book.All.ToList())
             this.RemoveParticipant(state, e.Peer.PlayerID, "disconnected");
     }
@@ -230,6 +242,14 @@ internal sealed class FightHost
             if (poll.Changed)
                 this.BroadcastSnapshot(band, state);
 
+            if (this.Kills.IsPending(band.Key))
+            {
+                // Gone with health left and no kill report within the grace: a real despawn.
+                if (this.Kills.Expired(band.Key, Messenger.NowMs))
+                    this.ResetFight(band, "boss despawned");
+                continue;
+            }
+
             // Backstop for D10: the boss left the arena without a NpcListChanged we handled.
             if (this.Bosses.TryGetValue(band.Key, out Monster? boss) && !arena.characters.Contains(boss))
             {
@@ -241,7 +261,36 @@ internal sealed class FightHost
 
             this.ReplaceOriginGate(state, band);
         }
+
+        var inAnyArena = new HashSet<long>();
+        foreach (Band band in BandTable.All)
+        {
+            if (Game1.getLocationFromName(band.ArenaName) is { } arena)
+                inAnyArena.UnionWith(InArena(arena));
+        }
+        this.ReturnFloors.Prune(inAnyArena, Messenger.NowMs);
+        this.ProtectFloors();
     }
+
+    /// <summary>Vanilla UpdateMines10Minutes counts lifespan up on occupied levels, and clearInactiveMines unloads an
+    /// unoccupied level deeper than every occupied one unless its lifespan is 0. The arena isn't a MineShaft, so the
+    /// return floors and fight origin floors would unload (and re-roll without their gate); keep their lifespan at 0.</summary>
+    private void ProtectFloors()
+    {
+        if (!Context.IsMainPlayer)
+            return;
+        var levels = this.ReturnFloors.Levels.Concat(this.Book.All.Select(s => s.OriginMineLevel)).Where(l => l > 0).ToHashSet();
+        if (levels.Count == 0)
+            return;
+        foreach (MineShaft mine in MineShaft.activeMines)
+        {
+            if (levels.Contains(mine.mineLevel))
+                this.Helper.Reflection.GetField<int>(mine, "lifespan").SetValue(0);
+        }
+    }
+
+    /// <summary>After each 10-minute update (vanilla clears mines at the start of it, before lifespan counts up).</summary>
+    public void OnTimeChanged(object? sender, TimeChangedEventArgs e) => this.ProtectFloors();
 
     private static HashSet<long> InArena(GameLocation arena)
         => Game1.getOnlineFarmers().Where(f => f.currentLocation?.NameOrUniqueName == arena.NameOrUniqueName).Select(f => f.UniqueMultiplayerID).ToHashSet();
@@ -303,13 +352,39 @@ internal sealed class FightHost
     private void OnBossGone(Band band, Monster boss)
     {
         if (boss.Health <= 0)
+        {
+            this.OnBossKilled(band, boss);
+            return;
+        }
+        // A remote kill can arrive as a removal with stale health (see KillWatch): wait for the killer's report.
+        string? fightId = this.Book.ForBand(band.Key)?.FightId;
+        if (fightId == null)
+            this.ResetFight(band, "boss despawned");
+        else if (this.Kills.OnGone(band.Key, fightId, Messenger.NowMs))
             this.OnBossKilled(band, boss);
         else
-            this.ResetFight(band, "boss despawned");
+            this.Monitor.Log($"The {band.Key} boss left its arena with {boss.Health} HP; waiting {KillWatch.GraceMs} ms for a kill report.", LogLevel.Trace);
+    }
+
+    /// <summary>A farmhand or split-screen screen saw the boss die. Counts only for the band's running fight, from one
+    /// of its participants, once the boss is really out of the arena (else the removal handler finishes it).</summary>
+    private void HandleKillReport(MineBossMessage msg)
+    {
+        Band? band = BandTable.ForKey(msg.Band);
+        FightState? state = band != null ? this.Book.ForBand(band.Key) : null;
+        if (band == null || state == null || state.FightId != msg.FightId || !state.Participants.ContainsKey(msg.PlayerId))
+            return;
+        this.Kills.Report(band.Key, state.FightId);
+        this.Bosses.TryGetValue(band.Key, out Monster? boss);
+        GameLocation? arena = Game1.getLocationFromName(band.ArenaName);
+        if (boss != null && arena?.characters.Contains(boss) == true)
+            return;
+        this.OnBossKilled(band, boss);
     }
 
     private void OnBossKilled(Band band, Monster? boss)
     {
+        this.Kills.Forget(band.Key);
         GameLocation? arena = Game1.getLocationFromName(band.ArenaName);
         KillOutcome? kill = arena != null ? this.Book.Kill(band.Key, InArena(arena)) : null;
         if (kill == null)
@@ -344,6 +419,7 @@ internal sealed class FightHost
     private void ResetFight(Band band, string why)
     {
         FightState? state = this.Book.End(band.Key);
+        this.Kills.Forget(band.Key);
         this.Controller.Stop(band);
         if (this.Bosses.Remove(band.Key, out Monster? boss))
             Game1.getLocationFromName(band.ArenaName)?.characters.Remove(boss);
@@ -377,6 +453,7 @@ internal sealed class FightHost
             return;
         foreach (Band band in BandTable.All)
             this.ResetFight(band, "day ended");
+        this.ReturnFloors.Clear();
         this.ClearArenas();
     }
 
@@ -398,7 +475,9 @@ internal sealed class FightHost
     public void Clear()
     {
         this.Book.Clear();
+        this.ReturnFloors.Clear();
         this.Bosses.Clear();
+        this.Kills.Clear();
         this.Controller.Clear();
     }
 

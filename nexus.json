@@ -3,5 +3,6 @@
   "AutoSplitScreenCoop": { "mod_id": 55837, "file_id": 5596342578949 },
   "DeadlyLightning":     { "mod_id": 56248, "file_id": 5596342579916 },
   "DodgeRoll":           { "mod_id": 56247, "file_id": 5596342579915 },
-  "PerformanceBundle":   { "mod_id": 56201, "file_id": 5596342579772 }
+  "PerformanceBundle":   { "mod_id": 56201, "file_id": 5596342579772 },
+  "MineBosses":          { "mod_id": 56497, "file_id": 5596342580712 }
 }

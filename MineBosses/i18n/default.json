@@ -50,7 +50,9 @@
   // Fight
   "exit.locked": "The fog holds you here until the fight is over.",
   "fight.reset": "The fight is over. The fog is thinning.",
+  "fight.won": "Victory! The exit at the bottom of the arena is open.",
   "soul.received": "You received {{soul}}.",
+  "hud.floor": "{{floor}}",
 
   // Bosses
   "boss.brown.name": "Rockjaw the Burrow King",

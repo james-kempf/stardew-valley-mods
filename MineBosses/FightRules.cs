@@ -200,3 +200,85 @@ internal sealed class FightBook
         s.Participants[playerId] = new Participant { PlayerId = playerId, EntryMineLevel = entryMineLevel, JoinedMs = nowMs };
     }
 }
+
+/// <summary>Host-side kill confirmation for remote kills. The characters NetCollection syncs a removal before the removed
+/// boss's last field deltas, so the host can see a farmhand-killed boss leave with Health &gt; 0. Such a removal waits
+/// <see cref="GraceMs"/> for a BossKillReport before it counts as a despawn; a report that came first counts at once.</summary>
+internal sealed class KillWatch
+{
+    public const long GraceMs = 3000;
+
+    /// <summary>Band -> (fight, time the grace ends) for bosses gone with health left.</summary>
+    private readonly Dictionary<string, (string FightId, long DueMs)> PendingGone = new();
+    /// <summary>Band -> fight a client reported killed.</summary>
+    private readonly Dictionary<string, string> KillReported = new();
+
+    /// <summary>The boss left the arena with health left. Returns true if the fight was already reported killed;
+    /// otherwise starts the grace (once; a repeat doesn't extend it) and returns false.</summary>
+    public bool OnGone(string band, string fightId, long nowMs)
+    {
+        if (this.KillReported.TryGetValue(band, out string? reported) && reported == fightId)
+            return true;
+        this.PendingGone.TryAdd(band, (fightId, nowMs + GraceMs));
+        return false;
+    }
+
+    public void Report(string band, string fightId) => this.KillReported[band] = fightId;
+
+    public bool IsPending(string band) => this.PendingGone.ContainsKey(band);
+
+    public bool Expired(string band, long nowMs) => this.PendingGone.TryGetValue(band, out var p) && nowMs >= p.DueMs;
+
+    public void Forget(string band)
+    {
+        this.PendingGone.Remove(band);
+        this.KillReported.Remove(band);
+    }
+
+    public void Clear()
+    {
+        this.PendingGone.Clear();
+        this.KillReported.Clear();
+    }
+}
+
+/// <summary>Host only: the mine floor each arena player returns to, kept alive while they are away (T5 root cause:
+/// vanilla clearInactiveMines drops unoccupied levels with lifespan > 0, and the arena isn't a MineShaft).</summary>
+internal sealed class ReturnFloorBook
+{
+    /// <summary>How long a joiner may take to reach the arena (same as the pending participant timeout).</summary>
+    public const long ArrivalGraceMs = 30_000;
+
+    private sealed class Entry
+    {
+        public int Level;
+        public long AddedMs;
+        public bool SeenInArena;
+    }
+
+    private readonly Dictionary<long, Entry> Entries = new();
+
+    public IEnumerable<int> Levels => this.Entries.Values.Select(e => e.Level).Distinct();
+
+    public void Record(long playerId, int mineLevel, long nowMs)
+    {
+        if (mineLevel > 0)
+            this.Entries[playerId] = new Entry { Level = mineLevel, AddedMs = nowMs };
+    }
+
+    /// <summary>Drops players who left every arena, or who never arrived within the grace.</summary>
+    public void Prune(ISet<long> inAnyArena, long nowMs)
+    {
+        foreach (var (id, e) in this.Entries.ToList())
+        {
+            if (inAnyArena.Contains(id))
+                e.SeenInArena = true;
+            else if (e.SeenInArena || nowMs - e.AddedMs >= ArrivalGraceMs)
+                this.Entries.Remove(id);
+        }
+    }
+
+    public void Forget(long playerId) => this.Entries.Remove(playerId);
+
+    public void Clear() => this.Entries.Clear();
+}

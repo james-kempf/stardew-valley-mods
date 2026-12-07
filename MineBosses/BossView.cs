@@ -7,6 +7,7 @@ using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewModdingAPI.Utilities;
 using StardewValley;
+using StardewValley.BellsAndWhistles;
 using StardewValley.Menus;
 using StardewValley.Monsters;
 
@@ -27,16 +28,20 @@ internal sealed class BossView
 
     private readonly IModHelper Helper;
     private readonly Func<Band, bool> IsParticipant;
+    private readonly Func<Band, Point?> OpenExitTile;
+    private readonly Func<Band, int?> ArenaFloor;
 
     /// <summary>Strikes telegraphed on this screen, waiting for impact.</summary>
     private readonly PerScreen<List<Strike>> Strikes = new(() => new List<Strike>());
     /// <summary>Static, not PerScreen: split-screen screens share the boss's Sprite, so they share its timing too.</summary>
     private static readonly Dictionary<string, AnimState> Anim = new();
 
-    public BossView(IModHelper helper, Func<Band, bool> isParticipant)
+    public BossView(IModHelper helper, Func<Band, bool> isParticipant, Func<Band, Point?> openExitTile, Func<Band, int?> arenaFloor)
     {
+        this.ArenaFloor = arenaFloor;
         this.Helper = helper;
         this.IsParticipant = isParticipant;
+        this.OpenExitTile = openExitTile;
     }
 
     private static Band? CurrentArena() => BandTable.ForArena(Game1.player.currentLocation?.Name);
@@ -117,11 +122,15 @@ internal sealed class BossView
         }
     }
 
-    /// <summary>Red pulsing disc on the ground that fills in as the impact nears.</summary>
+    /// <summary>Red pulsing disc on the ground that fills in as the impact nears; a pulsing gold frame on the open exit.</summary>
     public void OnRenderedWorld(object? sender, RenderedWorldEventArgs e)
     {
+        if (CurrentArena() is not { } band)
+            return;
+        if (this.OpenExitTile(band) is { } exit)
+            DrawOpenExit(e.SpriteBatch, exit);
         List<Strike> strikes = this.Strikes.Value;
-        if (strikes.Count == 0 || CurrentArena() == null)
+        if (strikes.Count == 0)
             return;
         const int cell = 16;
         long now = Messenger.NowMs;
@@ -143,6 +152,22 @@ internal sealed class BossView
                 }
             }
         }
+    }
+
+    /// <summary>Marks the exit tile as open: a translucent gold fill with a frame, pulsing gently.</summary>
+    private static void DrawOpenExit(SpriteBatch b, Point tile)
+    {
+        float pulse = 0.5f + 0.5f * (float)Math.Sin(Messenger.NowMs / 250.0);
+        Vector2 local = Game1.GlobalToLocal(Game1.viewport, new Vector2(tile.X * Game1.tileSize, tile.Y * Game1.tileSize));
+        var r = new Rectangle((int)local.X, (int)local.Y, Game1.tileSize, Game1.tileSize);
+        Color gold = Color.Gold;
+        b.Draw(Game1.staminaRect, r, gold * (0.15f + 0.2f * pulse));
+        const int t = 4;
+        Color edge = gold * (0.6f + 0.4f * pulse);
+        b.Draw(Game1.staminaRect, new Rectangle(r.X, r.Y, r.Width, t), edge);
+        b.Draw(Game1.staminaRect, new Rectangle(r.X, r.Bottom - t, r.Width, t), edge);
+        b.Draw(Game1.staminaRect, new Rectangle(r.X, r.Y, t, r.Height), edge);
+        b.Draw(Game1.staminaRect, new Rectangle(r.Right - t, r.Y, t, r.Height), edge);
     }
 
     // ---------- Animation (T1 Q5: currentFrame and flip don't sync) ----------
@@ -170,15 +195,19 @@ internal sealed class BossView
 
     public void OnRenderedHud(object? sender, RenderedHudEventArgs e)
     {
-        if (!Context.IsWorldReady || Game1.eventUp || CurrentArena() is not { } band || !this.IsParticipant(band)
-            || FindBoss(Game1.player.currentLocation, band) is not { } boss)
+        if (!Context.IsWorldReady || Game1.eventUp || CurrentArena() is not { } band)
+            return;
+        SpriteBatch b = e.SpriteBatch;
+        int reservedLeft = this.DrawFloorLabel(b, band);
+        if (!this.IsParticipant(band) || FindBoss(Game1.player.currentLocation, band) is not { } boss)
             return;
 
-        SpriteBatch b = e.SpriteBatch;
         string name = this.Helper.Translation.Get($"boss.{band.Key}.name");
-        int width = Math.Min(640, Game1.uiViewport.Width - 160);
-        int x = (Game1.uiViewport.Width - width) / 2;
-        int y = 24;
+        // Game1.viewport/uiViewport/player are this screen's in split-screen; RenderedHud runs per screen.
+        Point standing = Game1.player.StandingPixel;
+        float localY = Game1.GlobalToLocal(Game1.viewport, new Vector2(standing.X, standing.Y)).Y;
+        bool toolbarAtTop = HudLayout.ToolbarAtTop(Game1.options.pinToolbarToggle, localY, Game1.viewport.Height);
+        (int x, int y, int width) = HudLayout.BossBar(toolbarAtTop, Game1.uiViewport.Width, Game1.uiViewport.Height, reservedLeft);
         IClickableMenu.drawTextureBox(b, x - 20, y - 16, width + 40, 96, Color.White);
 
         Vector2 size = Game1.smallFont.MeasureString(name);
@@ -189,6 +218,29 @@ internal sealed class BossView
         var bar = new Rectangle(x, y + 40, width, 24);
         b.Draw(Game1.staminaRect, bar, Color.Black * 0.7f);
         b.Draw(Game1.staminaRect, new Rectangle(bar.X + 2, bar.Y + 2, (int)((bar.Width - 4) * ratio), bar.Height - 4), phase2 ? Color.OrangeRed : Color.Crimson);
+    }
+
+    /// <summary>The mine floor number at the top-left, styled like vanilla's (MineShaft.drawAboveAlwaysFrontLayer).
+    /// Returns the label's right edge in UI pixels, or 0 when none is drawn.</summary>
+    private int DrawFloorLabel(SpriteBatch b, Band band)
+    {
+        if (this.ArenaFloor(band) is not { } level)
+            return 0;
+        string text = this.Helper.Translation.Get("hud.floor", new { floor = HudLayout.FloorNumber(level) });
+        Color color = HudLayout.FloorColor(level) switch
+        {
+            FloorTint.Green => SpriteText.color_Green,
+            FloorTint.Cyan => SpriteText.color_Cyan,
+            FloorTint.Red => SpriteText.color_Red,
+            FloorTint.Purple => SpriteText.color_Purple,
+            _ => SpriteText.color_White
+        };
+        // RenderedHud draws in this screen's UI space, whose origin is the screen's top-left.
+        const int left = 16, top = 16;
+        int height = SpriteText.getHeightOfString(text);
+        SpriteText.drawString(b, text, left, top, 999999, -1, height, 1f, 1f, false, 2, "", color);
+        // Vanilla puts the next HUD icon 16px past the text, clear of the scroll's right cap.
+        return left + SpriteText.getWidthOfString(text) + 16;
     }
 
     public void ResetAllScreens()

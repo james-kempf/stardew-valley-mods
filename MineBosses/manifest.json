@@ -7,6 +7,7 @@
   "UniqueID": "Jomeeze.MineBosses",
   "EntryDll": "MineBosses.dll",
   "MinimumApiVersion": "4.5.0",
+  "UpdateKeys": [ "Nexus:56497" ],
   "Dependencies": [
     { "UniqueID": "spacechase0.GenericModConfigMenu", "IsRequired": false }
   ]

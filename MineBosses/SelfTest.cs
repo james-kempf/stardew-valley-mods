@@ -30,6 +30,10 @@ public static class SelfTest
         ExitFallback(Check);
         InboxCases(Check);
         BossCases(Check);
+        KillWatchCases(Check);
+        HudCases(Check);
+        FloorLabelCases(Check);
+        ReturnFloorCases(Check);
 
         log(failures == 0 ? "minebosses_selftest: all cases PASS" : $"minebosses_selftest: {failures} case(s) FAILED");
         return failures;
@@ -285,5 +289,109 @@ public static class SelfTest
         check("anim: every move plays an attack/move/special row", Enum.GetValues(typeof(BossMove)).Cast<BossMove>().All(m => BossRules.RowFor(m) is AnimRow.Move or AnimRow.Attack or AnimRow.Special));
         check("anim: state round-trips", BossRules.TryDecodeAnim(BossRules.EncodeAnim(AnimRow.Special, 42, true), out AnimRow ar, out int seq, out bool flip) && ar == AnimRow.Special && seq == 42 && flip);
         check("anim: bad state rejected", !BossRules.TryDecodeAnim("9|1|0", out _, out _, out _) && !BossRules.TryDecodeAnim(null, out _, out _, out _) && !BossRules.TryDecodeAnim("x", out _, out _, out _));
+    }
+
+    private static void HudCases(Action<string, bool> check)
+    {
+        // Toolbar.draw 1.6.15: top only when unpinned and the farmer is below viewport.Height / 2 + 64 (strictly).
+        check("hud: unpinned, farmer high -> toolbar bottom", !HudLayout.ToolbarAtTop(false, 100f, 720));
+        check("hud: unpinned, farmer exactly at the threshold -> toolbar bottom", !HudLayout.ToolbarAtTop(false, 424f, 720));
+        check("hud: unpinned, farmer just below the threshold -> toolbar top", HudLayout.ToolbarAtTop(false, 424.5f, 720));
+        check("hud: pinned keeps the toolbar at the bottom even when the farmer is low", !HudLayout.ToolbarAtTop(true, 700f, 720));
+        check("hud: threshold uses integer division of the viewport height", HudLayout.ToolbarAtTop(false, 425f, 721) && !HudLayout.ToolbarAtTop(false, 424f, 721));
+
+        HudLayout.Bar top = HudLayout.BossBar(toolbarAtTop: false, 1280, 720);
+        HudLayout.Bar bottom = HudLayout.BossBar(toolbarAtTop: true, 1280, 720);
+        check("hud: toolbar bottom -> bar box at the top edge", top.Y - 16 < 720 / 4);
+        check("hud: toolbar top -> bar box ends inside the bottom edge", bottom.Y + 80 <= 720 && bottom.Y - 16 > 720 * 3 / 4);
+        check("hud: wide screen keeps the 640px bar centred on both edges", top.Width == 640 && bottom.Width == 640 && top.X == 320 && bottom.X == 320);
+        // Vanilla stamina/health bars occupy roughly the right-most 112px at the bottom; keep the box (bar + 20px border) clear.
+        HudLayout.Bar narrowBottom = HudLayout.BossBar(toolbarAtTop: true, 640, 360);
+        check("hud: narrow bottom bar box stays left of the vanilla energy/health bars", narrowBottom.X + narrowBottom.Width + 20 <= 640 - 112 && narrowBottom.Width > 0);
+        check("hud: narrow top bar keeps the old width", HudLayout.BossBar(toolbarAtTop: false, 640, 360).Width == 480);
+    }
+
+    private static void FloorLabelCases(Action<string, bool> check)
+    {
+        // MineShaft.drawAboveAlwaysFrontLayer 1.6.15: area 0 or a dark non-121 area -> white, then 10 green, 40 cyan, 80 red,
+        // else purple; isDarkArea = mineLevel % 40 > 30 && area != 40 (map-dependent loadedDarkArea ignored).
+        check("floor colour: 1-10 white", HudLayout.FloorColor(1) == FloorTint.White && HudLayout.FloorColor(10) == FloorTint.White);
+        check("floor colour: 11-29 green (vanilla area 10)", HudLayout.FloorColor(11) == FloorTint.Green && HudLayout.FloorColor(29) == FloorTint.Green);
+        check("floor colour: 30-39 white", HudLayout.FloorColor(30) == FloorTint.White && HudLayout.FloorColor(31) == FloorTint.White && HudLayout.FloorColor(39) == FloorTint.White);
+        check("floor colour: 40-79 cyan, dark 71-79 included (area 40 is never dark)", HudLayout.FloorColor(40) == FloorTint.Cyan && HudLayout.FloorColor(70) == FloorTint.Cyan
+            && HudLayout.FloorColor(71) == FloorTint.Cyan && HudLayout.FloorColor(79) == FloorTint.Cyan);
+        check("floor colour: 80-110 red, dark 111-119 white", HudLayout.FloorColor(80) == FloorTint.Red && HudLayout.FloorColor(110) == FloorTint.Red
+            && HudLayout.FloorColor(111) == FloorTint.White && HudLayout.FloorColor(119) == FloorTint.White);
+        check("floor colour: 120 red, skull cavern purple", HudLayout.FloorColor(120) == FloorTint.Red && HudLayout.FloorColor(125) == FloorTint.Purple);
+        check("floor label: mine floors as-is, skull cavern minus 120", HudLayout.FloorNumber(75) == 75 && HudLayout.FloorNumber(130) == 10);
+
+        // Top bar keeps 28px between the floor label's right edge and the bar (box border is 20px).
+        foreach (int uiW in new[] { 800, 960, 1280 })
+        {
+            HudLayout.Bar none = HudLayout.BossBar(false, uiW, 720, reservedLeft: 0);
+            HudLayout.Bar reserved = HudLayout.BossBar(false, uiW, 720, reservedLeft: 150);
+            int centred = (uiW - Math.Min(640, uiW - 160)) / 2;
+            check($"hud: reservedLeft 0 at {uiW} keeps the centred bar", none.X == centred && none.Width == Math.Min(640, uiW - 160));
+            check($"hud: reservedLeft 150 at {uiW} clears the floor label and stays centred",
+                reserved.X == Math.Max(centred, 178) && reserved.X - 20 >= 150 + 8 && reserved.X + reserved.Width == uiW - reserved.X);
+        }
+        check("hud: reservedLeft 150 at 1280 changes nothing", HudLayout.BossBar(false, 1280, 720, 150) == HudLayout.BossBar(false, 1280, 720, 0));
+        check("hud: reservedLeft 150 at 800 narrows the bar", HudLayout.BossBar(false, 800, 720, 150) == new HudLayout.Bar(178, 24, 444));
+        check("hud: reservedLeft leaves the bottom bar alone", HudLayout.BossBar(true, 800, 720, 150) == HudLayout.BossBar(true, 800, 720, 0));
+        check("hud: huge reservedLeft never gives a negative width", HudLayout.BossBar(false, 400, 720, 500).Width == 0);
+    }
+
+    private static void ReturnFloorCases(Action<string, bool> check)
+    {
+        var floors = new ReturnFloorBook();
+        floors.Record(1, 35, 0);
+        floors.Record(2, 50, 0);
+        check("return floors: recorded levels are protected", floors.Levels.OrderBy(l => l).SequenceEqual(new[] { 35, 50 }));
+        // Warp into the arena takes a fade (longer for a farmhand loading it): an unseen joiner is kept during the grace.
+        floors.Prune(new HashSet<long>(), ReturnFloorBook.ArrivalGraceMs - 1);
+        check("return floors: joiner not yet in the arena is kept during the grace", floors.Levels.Count() == 2);
+        floors.Prune(new HashSet<long> { 1 }, ReturnFloorBook.ArrivalGraceMs - 1);
+        floors.Prune(new HashSet<long> { 2 }, ReturnFloorBook.ArrivalGraceMs);
+        check("return floors: a player seen in the arena and then gone is dropped at once", !floors.Levels.Contains(35) && floors.Levels.Contains(50));
+        floors.Record(3, 60, 1000);
+        floors.Prune(new HashSet<long>(), 1000 + ReturnFloorBook.ArrivalGraceMs);
+        check("return floors: a joiner who never arrives is dropped after the grace", !floors.Levels.Contains(60) && !floors.Levels.Contains(50));
+        floors.Record(4, 70, 0);
+        floors.Record(4, 72, 0);
+        check("return floors: a rejoin replaces the player's floor", floors.Levels.SequenceEqual(new[] { 72 }));
+        floors.Forget(4);
+        check("return floors: Forget drops the player", !floors.Levels.Any());
+        floors.Record(5, 80, 0);
+        floors.Clear();
+        check("return floors: Clear drops everyone", !floors.Levels.Any());
+        floors.Record(6, 0, 0);
+        check("return floors: no floor (0) is not recorded", !floors.Levels.Any());
+    }
+
+    private static void KillWatchCases(Action<string, bool> check)
+    {
+        check("protocol: BossKillReport goes to the host", MessageType.IsToHost(MessageType.BossKillReport) && !MessageType.IsFromHost(MessageType.BossKillReport));
+
+        // Removal synced before the boss's final Health delta (farmhand kill): wait for a report, don't reset at once.
+        var w = new KillWatch();
+        check("kill watch: unreported removal is pending, not a kill", !w.OnGone("brown", "f1", 1000) && w.IsPending("brown"));
+        check("kill watch: not expired inside the grace", !w.Expired("brown", 1000 + KillWatch.GraceMs - 1));
+        check("kill watch: expires after the grace (then reset as despawn)", w.Expired("brown", 1000 + KillWatch.GraceMs));
+        check("kill watch: a later removal doesn't extend the grace", !w.OnGone("brown", "f1", 3500) && w.Expired("brown", 1000 + KillWatch.GraceMs));
+
+        // Report arrives before the host sees the removal.
+        w = new KillWatch();
+        w.Report("frost", "f2");
+        check("kill watch: removal after a matching report is a kill", w.OnGone("frost", "f2", 0) && !w.IsPending("frost"));
+        w = new KillWatch();
+        w.Report("frost", "old");
+        check("kill watch: a report for another fight doesn't count", !w.OnGone("frost", "f3", 0) && w.IsPending("frost"));
+
+        w.Report("lava", "f4");
+        w.Forget("frost");
+        check("kill watch: Forget clears one band only", !w.IsPending("frost") && w.OnGone("lava", "f4", 0));
+        w.OnGone("castle", "f5", 0);
+        w.Clear();
+        check("kill watch: Clear drops pending and reports", !w.IsPending("castle") && !w.OnGone("lava", "f4", 0));
     }
 }

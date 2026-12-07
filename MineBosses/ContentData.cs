@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
+using StardewValley;
 using StardewValley.GameData.BigCraftables;
 using StardewValley.GameData.Locations;
 using StardewValley.GameData.Objects;
@@ -260,22 +261,27 @@ internal sealed class ContentData
     private Map BuildArena(Band band)
     {
         ArenaLayout layout = this.GetLayout(band);
-        var tileSize = new XSize(16, 16);
+        var sheetTileSize = new XSize(16, 16); // source pixels per tile in the tilesheet PNG
+        // Layers use world pixels per tile, like vanilla TbinFormat.LoadLayer: with 16 the map's DisplayWidth/Height
+        // shrink 4x and the viewport clamps to a tiny box, so the camera stops following the player.
+        var layerTileSize = new XSize(Game1.tileSize, Game1.tileSize);
         var mapSize = new XSize(ArenaLayout.Width, ArenaLayout.Height);
 
         var map = new Map(band.ArenaName);
         // Read per screen by GameLocation.setUpLocationSpecificFlair on entry (indoor map, so it sets Game1.ambientLight).
         if (band.ArenaAmbientLight is { } ambient)
             map.Properties["AmbientLight"] = ambient;
-        var sheet = new TileSheet("z_" + band.ArenaName, map, band.ArenaTilesAsset, new XSize(4, 4), tileSize);
+        var sheet = new TileSheet("z_" + band.ArenaName, map, band.ArenaTilesAsset, new XSize(4, 4), sheetTileSize);
         map.AddTileSheet(sheet);
 
-        var back = new Layer("Back", map, mapSize, tileSize);
-        var buildings = new Layer("Buildings", map, mapSize, tileSize);
-        var front = new Layer("Front", map, mapSize, tileSize);
-        var alwaysFront = new Layer("AlwaysFront", map, mapSize, tileSize);
+        var back = new Layer("Back", map, mapSize, layerTileSize);
+        var buildings = new Layer("Buildings", map, mapSize, layerTileSize);
+        var front = new Layer("Front", map, mapSize, layerTileSize);
+        var alwaysFront = new Layer("AlwaysFront", map, mapSize, layerTileSize);
         foreach (Layer layer in new[] { back, buildings, front, alwaysFront })
             map.AddLayer(layer);
+        if (map.DisplayWidth != ArenaLayout.Width * Game1.tileSize || map.DisplayHeight != ArenaLayout.Height * Game1.tileSize)
+            throw new InvalidOperationException($"arena {band.ArenaName} display size {map.DisplayWidth}x{map.DisplayHeight} doesn't match its {ArenaLayout.Width}x{ArenaLayout.Height} tiles at {Game1.tileSize} px");
 
         for (int y = 0; y < ArenaLayout.Height; y++)
         {

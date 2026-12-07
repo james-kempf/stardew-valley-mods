@@ -23,7 +23,7 @@ Breaking rocks on mine floors 1-119 can reveal a [b]fog gate[/b]. Step through i
 [*][b]Boss health bar[/b] for everyone in the fight, and [b]telegraphed area attacks[/b]: a red circle on the ground shows where a slam will land.
 [*][b]Souls for everyone.[/b] Each player in the arena when the boss dies gets one soul. Bosses can be fought again on later days, and souls stack.
 [*][b]Soul altar on floor 120.[/b] It sells all 12 boss weapons. Each costs 1 soul of its boss and no gold, so one soul buys one of that boss's two weapons, your choice. The weapons don't appear in mine chests or monster drops, and you don't lose them when you die.
-[*][b]Exit.[/b] After the kill, the exit tile takes you back to the floor whose gate you used.
+[*][b]Exit.[/b] No ladder spawns. After the kill, the exit tile in the bottom wall of the arena glows gold and takes you back to the floor whose gate you used.
 [/list]
 
 [size=4][b]Bosses[/b][/size]

@@ -20,7 +20,7 @@ Breaking rocks on mine floors 1-119 can reveal a fog gate. Step through it to fi
 - **Telegraphed area attacks.** Slam attacks show a red pulsing circle on the ground before they hit. Only players inside the circle at impact take damage.
 - **Souls.** When the boss dies, every participant who is in the arena at that moment gets one soul of that boss. You can fight the same boss again on later days, and souls stack.
 - **Soul altar on floor 120.** An altar on mine floor 120 opens a shop with all 12 boss weapons. Each weapon costs 1 soul of its boss and no gold, so one soul buys one of that boss's two weapons, your choice. The weapons can't be found in mine chests or monster drops, and you don't lose them when you die.
-- **Exit.** After the kill, the exit tile at the bottom of the arena takes you back to the floor whose gate you used. The floor is regenerated, as when you take an elevator. Combat XP for the kill goes to the player who lands the last hit (vanilla behavior). The boss has no item drops of its own; the soul is the reward.
+- **Exit.** No ladder spawns. After the kill, a HUD message says the exit is open, and the exit tile (the 'X' in the bottom wall of the arena) glows gold. It takes you back to the floor whose gate you used, next to where the gate stood. In co-op and split-screen the floor is as you left it; in solo play it is regenerated, as when you take an elevator. Combat XP for the kill goes to the player who lands the last hit (vanilla behavior). The boss has no item drops of its own; the soul is the reward.
 
 ## Bands, bosses and weapons
 
@@ -59,6 +59,7 @@ All weapons have precision 0 and a crit multiplier of 3.
 
 - **Host authority.** Only the host rolls gates, starts and ends fights, spawns bosses and decides who gets a soul, using the host's config. The host must have the mod.
 - **One shared arena per band.** Each band has at most one running fight. A second player who uses any gate of that band joins the running fight, including a gate rolled on another floor of the band. If two players start the same band at once, the second one joins.
+- **Floors stay loaded.** In co-op and split-screen, the host keeps the floor each arena player came from loaded until they leave the arena, as well as each running fight's starting floor. The arena shows that floor's number at the top-left, in the vanilla style.
 - **Late join.** While a fight runs, a gate on its starting floor is placed again (bound to the fight) when that floor is loaded without one, so players arriving later can still join.
 - **A soul for each participant** in the arena at the kill, including the host, split-screen players and farmhands. Each player gets one soul per fight.
 - **Leaving.** A player who dies or passes out leaves the fight alone; the others keep fighting. A player who disconnects is removed. A joiner who doesn't reach the arena within 30 s is dropped. When the last participant leaves, the fight resets: the boss despawns and every gate of that band is removed. When a boss dies, every gate of that band is removed too.
@@ -112,6 +113,8 @@ Expected behavior (based on how Stardew Valley 1.6 handles unknown data; not tes
 - The death animations of Rockjaw the Burrow King, the Hoarfrost Matron and the Shadow Shaman Ascendant are hand-drawn. The other boss animations are generated pixel art.
 
 ## Known gaps
+
+- Solo play: the game unloads every mine floor when the last player leaves the mines, which includes warping into an arena. The exit regenerates your floor, and while a fight runs its gate is placed again near its old spot, but other changes to the floor (mined rocks, ladders) are lost.
 
 - Bosses walk over decoration and hazard tiles. Hazard tiles are decorative and do no damage.
 - Hazard pools have hard edges (no transition tiles), and the small decoration tiles are plain.

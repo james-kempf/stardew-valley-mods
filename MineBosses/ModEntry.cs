@@ -33,7 +33,7 @@ internal sealed class ModEntry : Mod
         this.Messenger = new Messenger(helper, this.ModManifest.UniqueID);
         this.Controller = new BossController(helper, this.Monitor, this.Messenger);
         this.Host = new FightHost(helper, this.Monitor, this.Messenger, this.Content, () => this.Config, this.Controller);
-        this.View = new BossView(helper, band => this.Client.IsParticipant(band));
+        this.View = new BossView(helper, band => this.Client.IsParticipant(band), band => this.Client.OpenExitTile(band), band => this.Client.ArenaFloor(band));
         this.Client = new FightClient(helper, this.Messenger, this.Host, this.Content, this.View);
         ExitLock.Apply(this.ModManifest.UniqueID, this.Client.IsLockedIn, () => helper.Translation.Get("exit.locked"), this.Monitor);
         GameLocation.RegisterTileAction(ContentData.ExitTileAction, this.Client.OnExitAction);
@@ -43,8 +43,10 @@ internal sealed class ModEntry : Mod
         helper.Events.Multiplayer.PeerDisconnected += this.Host.OnPeerDisconnected;
         helper.Events.World.ObjectListChanged += this.Host.OnObjectListChanged;
         helper.Events.World.NpcListChanged += this.Host.OnNpcListChanged;
+        helper.Events.World.NpcListChanged += this.Client.OnNpcListChanged;
         helper.Events.GameLoop.UpdateTicked += this.OnUpdateTicked;
         helper.Events.GameLoop.UpdateTicked += this.Host.OnUpdateTicked;
+        helper.Events.GameLoop.TimeChanged += this.Host.OnTimeChanged;
         helper.Events.GameLoop.UpdateTicked += this.Controller.OnUpdateTicked;
         helper.Events.GameLoop.UpdateTicked += this.View.OnUpdateTicked;
         helper.Events.Display.RenderedWorld += this.View.OnRenderedWorld;

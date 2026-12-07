@@ -11,6 +11,8 @@ internal static class MessageType
     // client -> host
     public const string JoinRequest = "JoinRequest";
     public const string ParticipantLeft = "ParticipantLeft";
+    /// <summary>A farmhand or split-screen screen saw the boss die locally (the host may see the removal with stale health).</summary>
+    public const string BossKillReport = "BossKillReport";
 
     // host -> requester (broadcast; each screen filters on PlayerId and RequestId)
     public const string JoinAck = "JoinAck";
@@ -23,7 +25,7 @@ internal static class MessageType
     public const string FightStateSnapshot = "FightStateSnapshot";
 
     public static bool IsFromHost(string type) => type is JoinAck or JoinDenied or AoeStrike or BossDefeated or FightReset or FightStateSnapshot;
-    public static bool IsToHost(string type) => type is JoinRequest or ParticipantLeft;
+    public static bool IsToHost(string type) => type is JoinRequest or ParticipantLeft or BossKillReport;
 }
 
 /// <summary>One payload class for every message type, so a single Broadcast helper carries them all. Unused fields stay default.</summary>
@@ -32,12 +34,13 @@ internal sealed class MineBossMessage
     public string Type { get; set; } = "";
     /// <summary>Unique per message: the inbox and every screen dedupe on it (D12).</summary>
     public string EventId { get; set; } = "";
-    /// <summary>Requester (JoinRequest/JoinAck/JoinDenied) or leaver (ParticipantLeft).</summary>
+    /// <summary>Requester (JoinRequest/JoinAck/JoinDenied), leaver (ParticipantLeft) or reporter (BossKillReport).</summary>
     public long PlayerId { get; set; }
     public string RequestId { get; set; } = "";
     public string Band { get; set; } = "";
     public string FightId { get; set; } = "";
     public int GateLevel { get; set; }
+    /// <summary>JoinRequest: the gate used. JoinAck: the gate to return next to (-1 for a debug fight).</summary>
     public int GateX { get; set; }
     public int GateY { get; set; }
     /// <summary>JoinAck: the fight's origin floor, the client's exit fallback (D6).</summary>
