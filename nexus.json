@@ -1,5 +1,5 @@
 {
-  "_comment": "Per-mod Nexus ids. mod_id = number in the mod page URL. file_id = file ID of the existing main file on Nexus (needed to add new versions to it; upload the first version manually). Mods with a null file_id are skipped by CI.",
+  "_comment": "Per-mod Nexus ids. mod_id = number in the mod page URL. file_id = website file id of the existing main file (from its download link or the Files tab; upload the first version manually). CI resolves both to Nexus v3 ids (mod uid, mod file/update group) before uploading. Mods with a null file_id are skipped by CI.",
   "AutoSplitScreenCoop": { "mod_id": 55837, "file_id": 5596342578949 },
   "DeadlyLightning":     { "mod_id": 56248, "file_id": 5596342579916 },
   "DodgeRoll":           { "mod_id": 56247, "file_id": 5596342579915 },

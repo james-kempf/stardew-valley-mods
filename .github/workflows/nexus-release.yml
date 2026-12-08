@@ -85,18 +85,46 @@ jobs:
           mkdir -p dist && cp "$zip" dist/
           echo "ZIP=dist/$(basename "$zip")" >> "$GITHUB_ENV"
 
+      # nexus.json holds the website ids (mod page number, file id from the
+      # download link / Files tab). The v3 upload API wants its own ids: the
+      # "mod file" (update group) that the website file is a version of, and the
+      # mod's unique id. Look both up with the API key (never printed).
+      - id: ids
+        name: Resolve Nexus v3 ids
+        if: steps.meta.outputs.skip != 'true'
+        env:
+          NEXUS_API_KEY: ${{ secrets.NEXUS_API_KEY }}
+          GAME: stardewvalley
+          MOD_ID: ${{ steps.meta.outputs.mod_id }}
+          FILE_ID: ${{ steps.meta.outputs.file_id }}
+        run: |
+          set -euo pipefail
+          api() { printf 'header = "apikey: %s"\n' "$NEXUS_API_KEY" | curl -sS -m 30 -K - -H 'Accept: application/json' -w '\n%{http_code}' "https://api.nexusmods.com/v3$1"; }
+          # Website file ids may be the full uid (gameId << 32 | fileId); the endpoint wants the game-scoped part.
+          scoped_file=$(( FILE_ID & 0xFFFFFFFF ))
+          out="$(api "/games/$GAME/mod-file-versions/$scoped_file")"; code="${out##*$'\n'}"; body="${out%$'\n'*}"
+          if [[ "$code" != 200 ]]; then echo "::error::file version lookup $scoped_file -> HTTP $code: $body"; exit 1; fi
+          mod_file_id="$(jq -r '.data.file.id' <<<"$body")"
+          echo "File $FILE_ID (v$(jq -r '.data.version' <<<"$body"), '$(jq -r '.data.file.name' <<<"$body")') -> mod file $mod_file_id"
+          out="$(api "/games/$GAME/mods/$MOD_ID")"; code="${out##*$'\n'}"; body="${out%$'\n'*}"
+          if [[ "$code" != 200 ]]; then echo "::error::mod lookup $MOD_ID -> HTTP $code: $body"; exit 1; fi
+          mod_uid="$(jq -r '.data.id' <<<"$body")"
+          echo "Mod $MOD_ID -> mod uid $mod_uid"
+          test -n "$mod_file_id" -a "$mod_file_id" != null -a -n "$mod_uid" -a "$mod_uid" != null
+          { echo "mod_file_id=$mod_file_id"; echo "mod_uid=$mod_uid"; } >> "$GITHUB_OUTPUT"
+
       - name: Upload to Nexus Mods
         if: steps.meta.outputs.skip != 'true'
         uses: Nexus-Mods/upload-action@v1.0.0-beta.11
         with:
           api_key: ${{ secrets.NEXUS_API_KEY }}
-          file_id: ${{ steps.meta.outputs.file_id }}
+          file_id: ${{ steps.ids.outputs.mod_file_id }}
           filename: ${{ env.ZIP }}
           version: ${{ steps.meta.outputs.version }}
           display_name: ${{ matrix.mod }} ${{ steps.meta.outputs.version }}
           description: ${{ steps.meta.outputs.message }}
           update_mod_version: 'true'
-          mod_id: ${{ steps.meta.outputs.mod_id }}
+          mod_id: ${{ steps.ids.outputs.mod_uid }}
           changelog: ${{ steps.meta.outputs.message }}
 
       - uses: actions/upload-artifact@v4
