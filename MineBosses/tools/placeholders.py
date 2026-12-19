@@ -38,7 +38,9 @@ ACCENTS = {
 
 # asset_contract sizes (plan.yaml shared_context).
 FRAME = 48
-BOSS_ROWS = [4, 6, 6, 6, 6]  # idle, move, attack, special, death
+# Sheet rows as BossRules.SheetRows: up to 9 animation rows (row 0 idle, 4 frames), then the death row 9.
+# The real sheets come from import_boss_sheets.py; row meanings per boss are in BossRules.Clips.
+BOSS_ROWS = [4, 6, 6, 6, 6, 6, 6, 6, 6, 6]
 LAYOUT_W, LAYOUT_H = 24, 18
 LAYOUT_CHARS = set(".#dhPBX")
 
@@ -46,7 +48,7 @@ LAYOUT_CHARS = set(".#dhPBX")
 def expected_pngs() -> dict[str, tuple[int, int]]:
     sizes: dict[str, tuple[int, int]] = {}
     for band in BANDS:
-        sizes[f"bosses/{band}.png"] = (FRAME * 6, FRAME * 5)
+        sizes[f"bosses/{band}.png"] = (FRAME * 6, FRAME * len(BOSS_ROWS))
         sizes[f"arenas/{band}_tiles.png"] = (64, 64)
     sizes["items/souls.png"] = (96, 16)
     sizes["items/weapons.png"] = (192, 16)
@@ -66,7 +68,7 @@ def new(w: int, h: int) -> Image.Image:
 
 
 def draw_boss(band: str) -> Image.Image:
-    img = new(FRAME * 6, FRAME * 5)
+    img = new(FRAME * 6, FRAME * len(BOSS_ROWS))
     d = ImageDraw.Draw(img)
     base, accent = COLORS[band], ACCENTS[band]
     for row, frames in enumerate(BOSS_ROWS):

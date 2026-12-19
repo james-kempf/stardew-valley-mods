@@ -53,6 +53,7 @@
   "fight.won": "Victory! The exit at the bottom of the arena is open.",
   "soul.received": "You received {{soul}}.",
   "hud.floor": "{{floor}}",
+  "buff.chill": "Chilled",
 
   // Bosses
   "boss.brown.name": "Rockjaw the Burrow King",

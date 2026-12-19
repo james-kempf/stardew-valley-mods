@@ -238,26 +238,54 @@ public static class SelfTest
 
     private static void BossCases(Action<string, bool> check)
     {
+        var far = new MoveContext(SummonFull: false, DistanceTiles: 8, Phase2: false, SinceSignature: 0);
+        var near = far with { DistanceTiles = 1 };
         foreach (Band band in BandTable.All)
         {
             MoveTable? t = BossRules.ForBand(band.Key);
-            check($"boss {band.Key}: move table has >= 2 distinct moves", t != null && t.Moves.Distinct().Count() >= 2);
+            var unique = t?.Moves.Where(m => m != BossMove.Chase).Distinct().ToList() ?? new();
+            check($"boss {band.Key}: at least 3 moves besides Chase", unique.Count >= 3);
+            check($"boss {band.Key}: has a melee or AoE move and a ranged move",
+                t != null && unique.Any(m => m is BossMove.Swipe or BossMove.Slam or BossMove.Nova or BossMove.Guard or BossMove.Burrow or BossMove.Charge)
+                && unique.Any(m => m is BossMove.Volley or BossMove.Ring or BossMove.Rain or BossMove.Quake or BossMove.TargetSlam));
             check($"boss {band.Key}: phase-2 threshold 0.5", t?.Phase2Threshold == 0.5);
             check($"boss {band.Key}: Summon only with a summon monster", t != null && t.Moves.Contains(BossMove.Summon) == (t.SummonMonster != null && t.SummonPerCast > 0));
-            check($"boss {band.Key}: Volley/Ring only with a projectile", t != null && (t.Moves.Contains(BossMove.Volley) || t.Moves.Contains(BossMove.Ring)) == (t.VolleyProjectile != null));
+            check($"boss {band.Key}: projectile moves only with a projectile",
+                t != null && (t.Moves.Contains(BossMove.Volley) || t.Moves.Contains(BossMove.Ring)) == (t.Projectile != null));
+            check($"boss {band.Key}: Near moves are never picked from far, Far moves never up close",
+                t != null && Enumerable.Range(0, 200).All(i =>
+                    t.Specs.FirstOrDefault(s => s.Move == BossRules.NextMove(t, null, i / 200.0, far))?.Range != MoveRange.Near
+                    && t.Specs.FirstOrDefault(s => s.Move == BossRules.NextMove(t, null, i / 200.0, near))?.Range != MoveRange.Far));
+            check($"boss {band.Key}: phase-2-only moves wait for phase 2",
+                t != null && Enumerable.Range(0, 200).All(i => t.Specs.First(s => s.Move == BossRules.NextMove(t, null, i / 200.0, far)) is { Phase2Only: false }));
         }
         check("boss: phase 2 at exactly 50% HP, not above", BossRules.IsPhase2(500, 1000) && !BossRules.IsPhase2(501, 1000) && !BossRules.IsPhase2(1, 0));
+
+        MoveTable brown = BossRules.ForBand("brown")!;
+        check("rockjaw: burrow is forced once 3 moves passed", Enumerable.Range(0, 50).All(i => BossRules.NextMove(brown, BossMove.Swipe, i / 50.0, near with { SinceSignature = 3 }) == BossMove.Burrow));
+        check("rockjaw: opens with a burrow (counter starts due)", BossRules.NextMove(brown, null, 0.99, far with { SinceSignature = brown.SignatureEvery }) == BossMove.Burrow);
+        check("rockjaw: never burrows twice in a row", Enumerable.Range(0, 50).All(i => BossRules.NextMove(brown, BossMove.Burrow, i / 50.0, near with { SinceSignature = 9 }) != BossMove.Burrow));
 
         check("summon: cap is 4", BossRules.SummonCap == 4);
         check("summon: none allowed at the cap", BossRules.SummonsAllowed(4, 2) == 0 && BossRules.SummonsAllowed(9, 2) == 0);
         check("summon: only up to the cap (3 alive + 2 -> 1)", BossRules.SummonsAllowed(3, 2) == 1);
         check("summon: a big cast is clamped to 4", BossRules.SummonsAllowed(0, 9) == 4);
         MoveTable shadow = BossRules.ForBand("shadow")!;
-        bool neverSummonsWhenFull = Enumerable.Range(0, 100).All(i => BossRules.NextMove(shadow, null, i / 100.0, summonFull: true) != BossMove.Summon);
+        bool neverSummonsWhenFull = Enumerable.Range(0, 100).All(i => BossRules.NextMove(shadow, null, i / 100.0, far with { SummonFull = true, Phase2 = true }) != BossMove.Summon);
         check("summon: not picked while the cap is full", neverSummonsWhenFull);
         bool neverRepeats = BandTable.All.All(b => BossRules.ForBand(b.Key)!.Moves.All(last =>
-            Enumerable.Range(0, 100).All(i => BossRules.NextMove(BossRules.ForBand(b.Key)!, last, i / 100.0, false) != last)));
+            new[] { far, near }.All(ctx => Enumerable.Range(0, 100).All(i => BossRules.NextMove(BossRules.ForBand(b.Key)!, last, i / 100.0, ctx with { Phase2 = true }) != last))));
         check("moves: never the same move twice in a row", neverRepeats);
+        bool everyMoveReachable = BandTable.All.All(b =>
+        {
+            MoveTable t = BossRules.ForBand(b.Key)!;
+            var seen = new HashSet<BossMove>();
+            foreach (var ctx in new[] { far, near, far with { DistanceTiles = 3.5 } })
+                for (int i = 0; i < 400; i++)
+                    seen.Add(BossRules.NextMove(t, null, i / 400.0, ctx with { Phase2 = true }));
+            return t.Moves.All(seen.Contains);
+        });
+        check("moves: every move of every boss can be picked", everyMoveReachable);
 
         check("aoe: centre is inside", BossRules.InAoe(100, 100, 100, 100, 160));
         check("aoe: point on the edge is inside", BossRules.InAoe(260, 100, 100, 100, 160));
@@ -265,30 +293,47 @@ public static class SelfTest
         check("aoe: diagonal outside (dist ~170) is out", !BossRules.InAoe(220, 220, 100, 100, 160));
         check("aoe: diagonal inside (dist ~113) is in", BossRules.InAoe(180, 180, 100, 100, 160));
 
-        int[] contract = { 4, 6, 6, 6, 6 };
-        bool framesOk = true;
-        foreach (AnimRow row in Enum.GetValues(typeof(AnimRow)))
+        foreach (Band band in BandTable.All)
         {
-            int r = (int)row;
-            framesOk &= BossRules.FrameCount(row) == contract[r];
-            for (int col = -7; col < 20; col++)
+            string key = band.Key;
+            MoveTable t = BossRules.ForBand(key)!;
+            var states = Enum.GetValues(typeof(BossAnim)).Cast<BossAnim>().ToList();
+            // A clip past its row's frames would show an empty or another row's cell; the death row is FightHost's.
+            bool fits = states.All(s =>
             {
-                int index = BossRules.FrameIndex(row, col);
-                framesOk &= index >= r * BossRules.SheetColumns && index < r * BossRules.SheetColumns + contract[r];
-            }
-            for (long ms = 0; ms < 5000; ms += 37)
+                AnimClip c = BossRules.Clip(key, s);
+                int frames = c.Row == 0 ? BossRules.IdleRowFrames : BossRules.SheetColumns;
+                return c.Row >= 0 && c.Row < BossRules.SheetRows && c.Row != BossRules.DeathRow && c.First >= 0 && c.Count >= 1 && c.First + c.Count <= frames;
+            });
+            check($"anim {key}: every clip fits its sheet row", fits);
+            // A move without its own clip would fall back to idle and play no telegraph.
+            check($"anim {key}: every move has its own clip",
+                t.Moves.All(m => BossRules.HasClip(key, BossRules.AnimFor(m))) && BossRules.HasClip(key, BossAnim.Idle) && BossRules.HasClip(key, BossAnim.Move));
+            check($"anim {key}: moves that hide also emerge",
+                t.Moves.Where(m => m is BossMove.Burrow or BossMove.Dive or BossMove.Teleport).All(_ => BossRules.HasClip(key, BossAnim.Emerge)));
+            check($"anim {key}: idle and move loop", BossRules.Clip(key, BossAnim.Idle).Loop && BossRules.Clip(key, BossAnim.Move).Loop);
+            bool inClip = states.All(s =>
             {
-                int c = BossRules.ColumnAt(row, ms, 100, BossRules.Loops(row));
-                framesOk &= c >= 0 && c < contract[r];
-            }
+                AnimClip c = BossRules.Clip(key, s);
+                return Enumerable.Range(0, 140).All(i =>
+                {
+                    int f = BossRules.FrameIndex(c, i * 37L, 100);
+                    return f >= c.Row * BossRules.SheetColumns + c.First && f < c.Row * BossRules.SheetColumns + c.First + c.Count;
+                });
+            });
+            check($"anim {key}: frame indices stay inside their clip", inClip);
         }
-        check("anim: rows 0-4 have 4/6/6/6/6 frames and indices stay in their row", framesOk && Enum.GetValues(typeof(AnimRow)).Length == BossRules.SheetRows);
-        check("anim: frame indices fit the 6x5 sheet", BossRules.FrameIndex(AnimRow.Death, 5) == 29 && BossRules.FrameIndex(AnimRow.Idle, 4) == 0);
-        check("anim: death holds its last frame", BossRules.ColumnAt(AnimRow.Death, 10_000, 100, false) == 5);
-        check("anim: Charge plays the special row, Volley the attack row", BossRules.RowFor(BossMove.Charge) == AnimRow.Special && BossRules.RowFor(BossMove.Volley) == AnimRow.Attack);
-        check("anim: every move plays an attack/move/special row", Enum.GetValues(typeof(BossMove)).Cast<BossMove>().All(m => BossRules.RowFor(m) is AnimRow.Move or AnimRow.Attack or AnimRow.Special));
-        check("anim: state round-trips", BossRules.TryDecodeAnim(BossRules.EncodeAnim(AnimRow.Special, 42, true), out AnimRow ar, out int seq, out bool flip) && ar == AnimRow.Special && seq == 42 && flip);
-        check("anim: bad state rejected", !BossRules.TryDecodeAnim("9|1|0", out _, out _, out _) && !BossRules.TryDecodeAnim(null, out _, out _, out _) && !BossRules.TryDecodeAnim("x", out _, out _, out _));
+        check("anim: a played-once clip holds its last frame", BossRules.FrameIndex(new AnimClip(5, 1, 3), 10_000, 100) == 5 * 6 + 3);
+        check("anim: a looping clip wraps", BossRules.FrameIndex(new AnimClip(3, 1, 4, Loop: true), 450, 100) == 3 * 6 + 1);
+        check("anim: combo hits 2 and 3 fall back to the first hit's clip", BossRules.Clip("brown", BossAnim.Swipe3) == BossRules.Clip("brown", BossAnim.Swipe));
+        check("anim: castle's 3-hit cleave plays three parts of the cleave row",
+            BossRules.Clip("castle", BossAnim.Swipe).Row == BossRules.Clip("castle", BossAnim.Swipe3).Row
+            && BossRules.Clip("castle", BossAnim.Swipe).First < BossRules.Clip("castle", BossAnim.Swipe2).First
+            && BossRules.Clip("castle", BossAnim.Swipe2).First < BossRules.Clip("castle", BossAnim.Swipe3).First);
+        check("anim: Rockjaw's burrow opens with its sink row", BossRules.AnimFor(BossMove.Burrow) == BossAnim.Sink && BossRules.AnimFor(BossMove.Charge) == BossAnim.ChargeWindup);
+        check("anim: state round-trips", BossRules.TryDecodeAnim(BossRules.EncodeAnim(BossAnim.Emerge, 42, true), out BossAnim ar, out int seq, out bool flip) && ar == BossAnim.Emerge && seq == 42 && flip);
+        check("anim: bad state rejected", !BossRules.TryDecodeAnim("99|1|0", out _, out _, out _) && !BossRules.TryDecodeAnim("-1|1|0", out _, out _, out _)
+            && !BossRules.TryDecodeAnim(null, out _, out _, out _) && !BossRules.TryDecodeAnim("x", out _, out _, out _));
     }
 
     private static void HudCases(Action<string, bool> check)

@@ -17,7 +17,7 @@ namespace MineBosses;
 /// AoE telegraphs and damages only this screen's Game1.player at impact (D12), and draws the boss HP bar.</summary>
 internal sealed class BossView
 {
-    private sealed record Strike(string Band, Vector2 Center, float Radius, int Damage, long StartMs, long DueMs);
+    private sealed record Strike(string Band, Vector2 Center, float Radius, int Damage, long StartMs, long DueMs, string Debuff);
     private sealed class AnimState
     {
         public int Seq;
@@ -58,7 +58,7 @@ internal sealed class BossView
         if (CurrentArena() is not { } band || band.Key != msg.Band)
             return;
         long now = Messenger.NowMs;
-        this.Strikes.Value.Add(new Strike(band.Key, new Vector2(msg.CenterX, msg.CenterY), msg.Radius, msg.Damage, now, now + msg.DelayTicks * 1000L / 60));
+        this.Strikes.Value.Add(new Strike(band.Key, new Vector2(msg.CenterX, msg.CenterY), msg.Radius, msg.Damage, now, now + msg.DelayTicks * 1000L / 60, msg.Debuff ?? ""));
     }
 
     public void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
@@ -68,9 +68,9 @@ internal sealed class BossView
         this.ResolveStrikes();
         Band? band = CurrentArena();
         Monster? boss = band != null ? FindBoss(Game1.player.currentLocation, band) : null;
-        if (boss != null)
-            ApplyAnim(boss);
-        UpdateGlow(band?.ArenaAmbientLight != null ? boss : null);
+        if (boss != null && band != null)
+            ApplyAnim(boss, band.Key);
+        UpdateGlow(band?.ArenaAmbientLight != null && boss is { IsInvisible: false } ? boss : null); // a hidden boss goes dark
     }
 
     // ---------- Boss glow in dark arenas ----------
@@ -115,11 +115,29 @@ internal sealed class BossView
             if (now < s.DueMs)
                 continue;
             strikes.RemoveAt(i);
-            Game1.playSound("explosion");
+            if (strikes.All(o => o.DueMs != s.DueMs)) // one sound per batch landing together (rain, quake)
+                Game1.playSound(s.Radius >= 1.5f * Game1.tileSize ? "explosion" : "boulderBreak");
             Vector2 p = Game1.player.GetBoundingBox().Center.ToVector2();
             if (Game1.player.health > 0 && BossRules.InAoe(p.X, p.Y, s.Center.X, s.Center.Y, s.Radius))
+            {
                 Game1.player.takeDamage(s.Damage, false, null); // only this screen's own player
+                this.ApplyDebuff(s.Debuff);
+            }
         }
+    }
+
+    private const string ChillBuffId = BandTable.ModId + "_Chill";
+
+    /// <summary>"chill": 2.5 s of -2 speed, with the Frozen Tear as its icon.</summary>
+    private void ApplyDebuff(string debuff)
+    {
+        if (debuff != "chill")
+            return;
+        var effects = new StardewValley.Buffs.BuffEffects();
+        effects.Speed.Value = -2;
+        var icon = ItemRegistry.GetDataOrErrorItem("(O)84");
+        Game1.player.applyBuff(new Buff(ChillBuffId, duration: 2500, iconTexture: icon.GetTexture(), iconSheetIndex: icon.SpriteIndex,
+            effects: effects, isDebuff: true, displayName: this.Helper.Translation.Get("buff.chill")));
     }
 
     /// <summary>Red pulsing disc on the ground that fills in as the impact nears; a pulsing gold frame on the open exit.</summary>
@@ -172,15 +190,15 @@ internal sealed class BossView
 
     // ---------- Animation (T1 Q5: currentFrame and flip don't sync) ----------
 
-    private static void ApplyAnim(Monster boss)
+    private static void ApplyAnim(Monster boss, string band)
     {
-        if (!boss.modData.TryGetValue(BossController.AnimKey, out string? value) || !BossRules.TryDecodeAnim(value, out AnimRow row, out int seq, out bool flip))
+        if (!boss.modData.TryGetValue(BossController.AnimKey, out string? value) || !BossRules.TryDecodeAnim(value, out BossAnim anim, out int seq, out bool flip))
             return;
         long now = Messenger.NowMs;
         if (!Anim.TryGetValue(boss.Name, out AnimState? state) || state.Seq != seq)
             Anim[boss.Name] = state = new AnimState { Seq = seq, StartMs = now };
 
-        int frame = BossRules.FrameIndex(row, BossRules.ColumnAt(row, now - state.StartMs, MsPerFrame, BossRules.Loops(row)));
+        int frame = BossRules.FrameIndex(BossRules.Clip(band, anim), now - state.StartMs, MsPerFrame);
         AnimatedSprite sprite = boss.Sprite;
         var current = sprite.CurrentAnimation;
         bool same = sprite.currentFrame == frame && current is { Count: 1 } && current[0].frame == frame && current[0].flip == flip;

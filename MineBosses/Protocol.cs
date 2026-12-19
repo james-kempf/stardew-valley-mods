@@ -61,6 +61,8 @@ internal sealed class MineBossMessage
     public int Damage { get; set; }
     /// <summary>AoeStrike: telegraph length before impact, in ticks (1/60 s), timed on each screen from receipt.</summary>
     public int DelayTicks { get; set; }
+    /// <summary>AoeStrike: debuff for a player hit ("chill"), or empty.</summary>
+    public string Debuff { get; set; } = "";
 }
 
 /// <summary>Static store of messages for every local screen, in arrival order, deduped by EventId (D12).</summary>

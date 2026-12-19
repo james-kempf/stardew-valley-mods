@@ -392,13 +392,13 @@ internal sealed class FightHost
         this.Bosses.Remove(band.Key);
         this.Controller.Stop(band);
 
-        // Death row (asset_contract row 4, 6 frames), broadcast so every player in the arena sees it. The TAS draws from
+        // Death row (BossRules.DeathRow, 6 frames, made by tools/import_boss_sheets.py), broadcast so every player in the arena sees it. The TAS draws from
         // its top-left, so it uses the boss sprite's drawn top-left (Position + (0, -128), see SpawnBoss) and its facing.
         if (boss != null)
         {
             Vector2 position = boss.Position + new Vector2(0, -128);
             bool flipped = boss.modData.TryGetValue(BossController.AnimKey, out string? anim) && BossRules.TryDecodeAnim(anim, out _, out _, out bool flip) && flip;
-            var death = new TemporaryAnimatedSprite("Characters\\Monsters\\" + band.BossName, new Rectangle(0, 4 * 48, 48, 48),
+            var death = new TemporaryAnimatedSprite("Characters\\Monsters\\" + band.BossName, new Rectangle(0, BossRules.DeathRow * BossRules.FrameSize, BossRules.FrameSize, BossRules.FrameSize),
                 120f, 6, 0, position, false, flipped, (position.Y + 32f) / 10000f, 0f, Color.White, 4f, 0f, 0f, 0f);
             Game1.Multiplayer.broadcastSprites(arena!, death);
         }

@@ -18,9 +18,10 @@ Breaking rocks on mine floors 1-119 can reveal a [b]fog gate[/b]. Step through i
 [size=4][b]Features[/b][/size]
 [list]
 [*][b]Fog gates.[/b] Every stone you break on floors 1-119 (pickaxe or bomb) has a 0.3% chance to leave a fog gate. At most one gate per floor. Skull Cavern, the quarry mine and the volcano never roll gates.
-[*][b]Six bosses[/b], one for each area of the mines, each with its own arena, moves, soul and two weapons. Every boss enters phase 2 at half health and attacks faster.
+[*][b]Six bosses[/b], one for each area of the mines, each with its own arena, soul, two weapons and a move set of melee, ranged, area and summon attacks. Every boss enters phase 2 at half health: it attacks faster and its telegraphs land sooner.
 [*][b]No retreat.[/b] Once the fight starts, warp totems, the Return Scepter, obelisks, map edges and the arena exit don't work (totems aren't used up). You leave a running fight only by winning, dying, passing out, or the 2am pass-out.
-[*][b]Boss health bar[/b] for everyone in the fight, and [b]telegraphed area attacks[/b]: a red circle on the ground shows where a slam will land.
+[*][b]Boss health bar[/b] for everyone in the fight, and [b]telegraphed attacks[/b]: a red circle on the ground shows where each melee or area attack will land.
+[*][b]Immune phases.[/b] A boss that is underground, vanished or behind its shield can't be hurt. It has to come back up to attack, and that's your opening.
 [*][b]Souls for everyone.[/b] Each player in the arena when the boss dies gets one soul. Bosses can be fought again on later days, and souls stack.
 [*][b]Soul altar on floor 120.[/b] It sells all 12 boss weapons. Each costs 1 soul of its boss and no gold, so one soul buys one of that boss's two weapons, your choice. The weapons don't appear in mine chests or monster drops, and you don't lose them when you die.
 [*][b]Exit.[/b] No ladder spawns. After the kill, the exit tile in the bottom wall of the arena glows gold and takes you back to the floor whose gate you used.
@@ -28,12 +29,12 @@ Breaking rocks on mine floors 1-119 can reveal a [b]fog gate[/b]. Step through i
 
 [size=4][b]Bosses[/b][/size]
 [list]
-[*][b]Floors 1-30: Rockjaw the Burrow King.[/b] Burrow charge, rock-spit volley. Weapons: Rockjaw Cleaver (sword), Burrower's Maul (club).
-[*][b]Floors 31-39: The Gloam Golem.[/b] Ground slam, summons bats. Its arena is as dark as the floors 31-39 caves: bring a Glow Ring or torches. The Golem's faint violet glow keeps it visible. Weapons: Gloamshard Dagger, Golemheart Hammer (club).
-[*][b]Floors 40-69: Hoarfrost Matron.[/b] Ice-shard ring, summons frost jellies. Weapons: Rimefang Rapier (stabbing sword), Glacier Mallet (club).
-[*][b]Floors 70-79: Sir Valdric, the Rimebound.[/b] Lunge, bone throw. Weapons: Knight's Rimeblade (sword), Castellan's Dirk (dagger).
-[*][b]Floors 80-109: Shadow Shaman Ascendant.[/b] Fireball volley, short teleport, summons a shadow brute. Weapons: Umbral Hexblade (sword), Shaman's Fang (dagger).
-[*][b]Floors 110-119: Ignarok, the Slag Titan.[/b] Magma slam under every player, ember volley, enrages in phase 2. Weapons: Crimson Greatsword (sword), Magmacore Hammer (club).
+[*][b]Floors 1-30: Rockjaw the Burrow King.[/b] Lives underground: burrows (immune), tunnels under you and erupts, then fights on the surface with claw snaps, rock spit and cave-ins until it burrows again. Calls rock crabs in phase 2. Weapons: Rockjaw Cleaver (sword), Burrower's Maul (club).
+[*][b]Floors 31-39: The Gloam Golem.[/b] Ground pound up close, boulder toss and rolling fissures from afar, steps through the dark to erupt under you, summons bats. Its arena is as dark as the floors 31-39 caves: bring a Glow Ring or torches. The Golem's faint violet glow keeps it visible. Weapons: Gloamshard Dagger, Golemheart Hammer (club).
+[*][b]Floors 40-69: Hoarfrost Matron.[/b] Chilling frost nova, belly flop, glacial spikes under every player, ice-shard ring, summons frost jellies. Weapons: Rimefang Rapier (stabbing sword), Glacier Mallet (club).
+[*][b]Floors 70-79: Sir Valdric, the Rimebound.[/b] Three-hit cleave, lunge, bone throw, a shield wall that ends in a riposte; raises skeletons in phase 2. Weapons: Knight's Rimeblade (sword), Castellan's Dirk (dagger).
+[*][b]Floors 80-109: Shadow Shaman Ascendant.[/b] Keeps its distance: fireball volleys, hellfire rain, flame nova when you close in, a shadow blink that ends in a fireball burst, summons a shadow brute. Weapons: Umbral Hexblade (sword), Shaman's Fang (dagger).
+[*][b]Floors 110-119: Ignarok, the Slag Titan.[/b] Magma slam under every player, ember volley, molten fist, a slag roll that leaves burning ground, a slag dive that erupts under you; calls magma sprites and enrages in phase 2. Weapons: Crimson Greatsword (sword), Magmacore Hammer (club).
 [/list]
 Weapon damage ranges from 14-22 (Rockjaw Cleaver) up to 89-131 (Magmacore Hammer). The full stat tables are in the README.
 
@@ -82,7 +83,7 @@ Change these with [url=https://www.nexusmods.com/stardewvalley/mods/5098]Generic
 [/list]
 
 [size=4][b]Art[/b][/size]
-Weapon icons, arena tiles, and each boss's idle and special-move animations are hand-drawn pixel art in the style of the generated art, as are the death animations of Rockjaw, the Hoarfrost Matron and the Shadow Shaman Ascendant.
+Weapon icons and arena tiles are hand-drawn pixel art in the style of the generated art. The boss animations are AI-generated images, cut out and reduced to 48x48 pixel-art frames by a local script.
 
 [size=4][b]Credits[/b][/size]
 Made by Jomeeze.
