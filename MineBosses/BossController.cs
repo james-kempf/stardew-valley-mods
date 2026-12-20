@@ -152,7 +152,7 @@ internal sealed class BossController
 
         if (run.Move == null)
         {
-            this.WriteAnim(run, BossAnim.Idle, Center(boss).X > targetCenter.X);
+            this.WriteAnim(run, BossAnim.Idle, BossRules.FaceLeft(run.Flip, Center(boss).X, targetCenter.X));
             if (--run.Cooldown > 0)
                 return;
             var ctx = new MoveContext(
@@ -164,7 +164,7 @@ internal sealed class BossController
             run.MoveTick = 0;
             run.Mark = -1;
             run.Dest = targetCenter;
-            this.WriteAnim(run, BossRules.AnimFor(run.Move.Value), targetCenter.X < Center(boss).X, restart: true);
+            this.WriteAnim(run, BossRules.AnimFor(run.Move.Value), BossRules.FaceLeft(run.Flip, Center(boss).X, targetCenter.X), restart: true);
         }
 
         BossMove move = run.Move.Value;
@@ -556,7 +556,7 @@ internal sealed class BossController
 
     private void Face(Run run, Vector2 target)
     {
-        bool flip = target.X < Center(run.Boss).X;
+        bool flip = BossRules.FaceLeft(run.Flip, Center(run.Boss).X, target.X);
         if (flip != run.Flip)
             this.WriteAnim(run, run.Row, flip);
     }

@@ -33,9 +33,10 @@ internal sealed class ModEntry : Mod
         this.Messenger = new Messenger(helper, this.ModManifest.UniqueID);
         this.Controller = new BossController(helper, this.Monitor, this.Messenger);
         this.Host = new FightHost(helper, this.Monitor, this.Messenger, this.Content, () => this.Config, this.Controller);
-        this.View = new BossView(helper, band => this.Client.IsParticipant(band), band => this.Client.OpenExitTile(band), band => this.Client.ArenaFloor(band));
+        this.View = new BossView(helper, this.Monitor, band => this.Client.IsParticipant(band), band => this.Client.OpenExitTile(band), band => this.Client.ArenaFloor(band));
         this.Client = new FightClient(helper, this.Messenger, this.Host, this.Content, this.View);
         ExitLock.Apply(this.ModManifest.UniqueID, this.Client.IsLockedIn, () => helper.Translation.Get("exit.locked"), this.Monitor);
+        GateDraw.Apply(this.ModManifest.UniqueID, this.Monitor);
         GameLocation.RegisterTileAction(ContentData.ExitTileAction, this.Client.OnExitAction);
 
         helper.Events.Multiplayer.ModMessageReceived += this.Messenger.OnModMessageReceived;

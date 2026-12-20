@@ -79,7 +79,9 @@ internal enum BossAnim
 }
 
 /// <summary>Frames <paramref name="First"/>.. of one sheet row; loops, or plays once and holds its last frame.</summary>
-internal readonly record struct AnimClip(int Row, int First, int Count, bool Loop = false);
+/// <param name="FrameMs">Time per frame, or 0 for the default; set where a move ends (or hides the boss) before the
+/// clip would finish at the default speed, so its last frames still show.</param>
+internal readonly record struct AnimClip(int Row, int First, int Count, bool Loop = false, int FrameMs = 0);
 
 /// <summary>Where the target must be for a move to be picked.</summary>
 internal enum MoveRange
@@ -137,6 +139,9 @@ internal static class BossRules
     public const int SheetRows = 10;
     /// <summary>Row 0 holds 4 frames; every other row 6.</summary>
     public const int IdleRowFrames = 4;
+    /// <summary>How far (px) the target must be past the boss's centre before the boss turns to face it. Without it a
+    /// target straight above or below flips the boss every tick.</summary>
+    public const float TurnDeadzonePx = 24;
     /// <summary>Six frames played once by FightHost when the boss dies.</summary>
     public const int DeathRow = 9;
     /// <summary>Melee range and the distance that counts as far, in tiles between hitbox centres.</summary>
@@ -254,6 +259,8 @@ internal static class BossRules
 
     private static AnimClip Row(int row, bool loop = false) => new(row, 0, row == 0 ? IdleRowFrames : SheetColumns, loop);
     private static AnimClip Cols(int row, int first, int count, bool loop = false) => new(row, first, count, loop);
+    /// <summary>A played-once full row sped up to fit <paramref name="ms"/> (the move's length, or its time until the boss hides).</summary>
+    private static AnimClip RowWithin(int row, int ms) => Row(row) with { FrameMs = ms / SheetColumns };
 
     /// <summary>Each boss's clips on its sheet (rows as in the source image; see tools/import_boss_sheets.py).</summary>
     private static readonly Dictionary<string, Dictionary<BossAnim, AnimClip>> Clips = new(StringComparer.OrdinalIgnoreCase)
@@ -276,7 +283,7 @@ internal static class BossRules
         ["frost"] = new()
         {
             [BossAnim.Idle] = Row(0, true), [BossAnim.Move] = Row(1, true), [BossAnim.Ring] = Row(2), [BossAnim.Nova] = Row(3),
-            [BossAnim.TargetSlam] = Row(6), [BossAnim.Leap] = Cols(5, 0, 3), [BossAnim.Land] = Cols(5, 3, 3), [BossAnim.Summon] = Row(4)
+            [BossAnim.TargetSlam] = RowWithin(6, 500), [BossAnim.Leap] = Cols(5, 0, 3), [BossAnim.Land] = Cols(5, 3, 3), [BossAnim.Summon] = Row(4)
         },
         // Sir Valdric. Row 3's three slash arcs are the three cleave hits; row 6 is guard (0-3) then riposte (4-5).
         // Unused: row 2 (single overhead swing), row 7 (stance shift).
@@ -291,15 +298,15 @@ internal static class BossRules
         ["lava"] = new()
         {
             [BossAnim.Idle] = Row(0, true), [BossAnim.Move] = Row(1, true), [BossAnim.Volley] = Row(2), [BossAnim.Rain] = Row(2),
-            [BossAnim.Nova] = Row(3), [BossAnim.Sink] = Row(4), [BossAnim.Emerge] = Row(5), [BossAnim.Summon] = Row(6)
+            [BossAnim.Nova] = Row(3), [BossAnim.Sink] = RowWithin(4, 400), [BossAnim.Emerge] = Row(5), [BossAnim.Summon] = Row(6)
         },
         // Ignarok. Row 0 is the 4-frame stomping walk and row 1 the breathing idle; row 3 rolls into a ball (1-4 loop
         // while dashing). Row 7 (sink into slag) is also the death row.
         ["crimson"] = new()
         {
             [BossAnim.Idle] = Row(1, true), [BossAnim.Move] = Row(0, true), [BossAnim.Summon] = Row(2),
-            [BossAnim.ChargeWindup] = Cols(3, 0, 2), [BossAnim.Charge] = Cols(3, 1, 4, true), [BossAnim.TargetSlam] = Row(4),
-            [BossAnim.Swipe] = Row(5), [BossAnim.Volley] = Row(6), [BossAnim.Sink] = Row(7), [BossAnim.Emerge] = Row(8)
+            [BossAnim.ChargeWindup] = Cols(3, 0, 2), [BossAnim.Charge] = Cols(3, 1, 4, true), [BossAnim.TargetSlam] = RowWithin(4, 500),
+            [BossAnim.Swipe] = Row(5), [BossAnim.Volley] = Row(6), [BossAnim.Sink] = RowWithin(7, 500), [BossAnim.Emerge] = Row(8)
         }
     };
 
@@ -327,10 +334,14 @@ internal static class BossRules
     public static int FrameIndex(AnimClip clip, long elapsedMs, int msPerFrame)
     {
         int count = Math.Max(1, clip.Count);
-        long step = Math.Max(0, elapsedMs) / Math.Max(1, msPerFrame);
+        long step = Math.Max(0, elapsedMs) / Math.Max(1, clip.FrameMs > 0 ? clip.FrameMs : msPerFrame);
         int col = (int)(clip.Loop ? step % count : Math.Min(step, count - 1));
         return clip.Row * SheetColumns + clip.First + col;
     }
+
+    /// <summary>Whether the boss should face left: it turns only once the target is <see cref="TurnDeadzonePx"/> past its centre.</summary>
+    public static bool FaceLeft(bool facingLeft, float bossX, float targetX)
+        => facingLeft ? targetX < bossX + TurnDeadzonePx : targetX < bossX - TurnDeadzonePx;
 
     /// <summary>Animation state the host writes to boss.modData: "state|seq|flip". A new seq restarts the clip on every
     /// screen (screens time frames locally, since clocks differ); a flip change keeps the seq.</summary>

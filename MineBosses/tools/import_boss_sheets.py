@@ -10,6 +10,7 @@ script, for every boss:
      line (see anchors), so changing frames never hops,
   4. reduces the boss to one palette (Pillow median cut, fitted on interior pixels so the JPEG fringe gets no colours)
      and samples every 48x48 frame by majority vote per output pixel: binary alpha, no blended edge pixels,
+     then strips the pale background fringe left on the silhouette edge (defringe),
   5. drops orphan pixels and writes a 288 x 480 sheet: source row r -> sheet row r (unused rows empty), plus the
      death row 9 (one of the boss's own rows, reversed, or a Bayer dissolve of the idle frame).
 
@@ -39,6 +40,8 @@ ASSETS = HERE.parent / "assets" / "bosses"
 # colours: palette size. holes: enclosed near-white patches wider than 2*holes px are background (default 2;
 # 0 = every near-white pixel is, for a boss with no white in it; bigger keeps white armour).
 # peel: layers of light JPEG halo stripped off the silhouette edge (default 0).
+# defringe: passes of pale edge-pixel removal after sampling (default 2; 0 = off); fringe: defringe() thresholds
+# (min_luma, max_sat, lift) for a boss whose halo is tinted rather than white.
 # ref: the cell whose feet set the anchor (default the first idle frame). ground: output row of the feet line.
 # death: how row 9 is made: ("row", r, cols) copies source row r (cols None = all; a repeated col holds that frame
 # while the tail dissolves it), ("reverse", r) plays it
@@ -47,8 +50,10 @@ BOSSES = {
     "brown": dict(src="Gemini_Generated_Image_brown.jpeg", rows=8, mirror=True, colours=28, holes=0, peel=4, death=("row", 4, None)),
     "shadow": dict(src="Gemini_Generated_Image_shadow.jpeg", rows=9, mirror=False, colours=28, holes=1, death=("row", 6, (0, 1, 2, 2, 2, 2))),
     "frost": dict(src="Gemini_Generated_Image_frost.jpeg", rows=9, mirror=False, colours=24, holes=3, death=("reverse", 8)),
-    "castle": dict(src="Gemini_Generated_Image_castle.jpeg", rows=9, mirror=False, colours=28, holes=4, death=("dissolve",)),
-    "lava": dict(src="Gemini_Generated_Image_lava.png", rows=7, mirror=False, colours=28, death=("row", 4, None)),
+    "castle": dict(src="Gemini_Generated_Image_castle.jpeg", rows=9, mirror=False, colours=28, holes=4, death=("dissolve",),
+                   defringe=1, fringe=dict(lift=45)),  # the pale steel blade reads as fringe at the default lift
+    "lava": dict(src="Gemini_Generated_Image_lava.png", rows=7, mirror=False, colours=28, death=("row", 4, None),
+                 fringe=dict(min_luma=100, max_sat=0.55, lift=30)),
     "crimson": dict(src="Gemini_Generated_Image_crimson.png", rows=9, mirror=False, colours=32, ref=(1, 0), ground=43, death=("row", 7, None)),
 }
 IDLE_FRAMES = 4
@@ -286,6 +291,47 @@ def clean(frame: np.ndarray) -> np.ndarray:
     return out
 
 
+def defringe(frame: np.ndarray, pal: np.ndarray, passes: int, min_luma: float = 140, max_sat: float = 0.40, lift: float = 28) -> np.ndarray:
+    """Strip the pale background fringe off the silhouette: up to `passes` times, drop edge pixels (opaque, with a
+    transparent 4-neighbour) that are light (luma >= min_luma), greyish (saturation <= max_sat) and at least `lift`
+    luma lighter than the mean of their opaque 8-neighbours. Pixel-art silhouettes end in a dark outline, so a light edge pixel
+    brighter than what is inside it is left-over white paper; light art inside the outline (armour, ice, eyes) and
+    saturated light art (flames, gold) stay."""
+    p = pal.astype(float)
+    luma_pal = p @ np.array([0.299, 0.587, 0.114])
+    hi, lo = p.max(1), p.min(1)
+    sat_pal = (hi - lo) / np.maximum(hi, 1)
+    out = frame.copy()
+    for _ in range(passes):
+        a = out >= 0
+        luma = np.where(a, luma_pal[np.maximum(out, 0)], 0.0)
+        sat = np.where(a, sat_pal[np.maximum(out, 0)], 1.0)
+        n4 = sum(shift(a, dy, dx).astype(int) for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        edge = a & (n4 < 4)
+        nsum = np.zeros_like(luma)
+        ncount = np.zeros_like(luma)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dy or dx:
+                    sa = shift(a, dy, dx)
+                    nsum += np.where(sa, shift_f(luma, dy, dx), 0)
+                    ncount += sa
+        mean = nsum / np.maximum(ncount, 1)
+        fringe = edge & (luma >= min_luma) & (sat <= max_sat) & (ncount > 0) & (luma >= mean + lift)
+        if not fringe.any():
+            break
+        out = np.where(fringe, -1, out)
+    return out
+
+
+def shift_f(a: np.ndarray, dy: int, dx: int) -> np.ndarray:
+    """Float array shifted by (dy, dx), padded with 0."""
+    out = np.zeros_like(a)
+    h, w = a.shape
+    out[max(dy, 0):h + min(dy, 0), max(dx, 0):w + min(dx, 0)] = a[max(-dy, 0):h + min(-dy, 0), max(-dx, 0):w + min(-dx, 0)]
+    return out
+
+
 def to_rgba(frame: np.ndarray, pal: np.ndarray) -> np.ndarray:
     rgba = np.zeros((FRAME, FRAME, 4), dtype=np.uint8)
     on = frame >= 0
@@ -327,7 +373,7 @@ def build(band: str, spec: dict, src_dir: Path) -> np.ndarray:
     frames = np.full((SHEET_ROWS, COLUMNS, FRAME, FRAME), -1, dtype=np.int16)
     for (r, c), a in anc.items():
         box = boxes[r, c]
-        f = clean(sample(idx, box, a, k, len(pal), ground))
+        f = clean(defringe(clean(sample(idx, box, a, k, len(pal), ground)), pal, spec.get("defringe", 2), **spec.get("fringe", {})))
         frames[r, c] = f[:, ::-1] if spec["mirror"] else f
 
     death = spec["death"]

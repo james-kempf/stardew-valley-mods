@@ -9,7 +9,7 @@ namespace MineBosses;
 
 /// <summary>Exit lock (D13): Harmony prefixes that cancel warps of a locked-in local player.</summary>
 /// <remarks>Harmony is needed because SMAPI has no cancellable warp event, and Player.Warped fires after a totem or the
-/// Return Scepter is used up. These three prefixes are the whole patch set (T1 Q9).</remarks>
+/// Return Scepter is used up. These three prefixes are the whole exit-lock patch set (T1 Q9); GateDraw adds the only other patch.</remarks>
 internal static class ExitLock
 {
     /// <summary>Warp totem item ids whose use is cancelled while locked in (T1 Q9).</summary>

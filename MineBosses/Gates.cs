@@ -25,12 +25,16 @@ internal static class Gates
 
     public static bool HasGate(GameLocation location) => location.objects.Values.Any(IsGate);
 
-    /// <summary>The gate at a tile, or at the tile below (the gate is 2 tiles tall, so its top half can be clicked).</summary>
+    /// <summary>The gate at a tile, or at a tile below it (the gate is drawn <see cref="GateDraw.TilesTall"/> tiles tall,
+    /// so its upper part can be clicked).</summary>
     public static SObject? At(GameLocation location, Vector2 tile)
     {
-        if (location.objects.TryGetValue(tile, out SObject? obj) && IsGate(obj))
-            return obj;
-        return location.objects.TryGetValue(tile + new Vector2(0, 1), out obj) && IsGate(obj) ? obj : null;
+        for (int dy = 0; dy < GateDraw.TilesTall; dy++)
+        {
+            if (location.objects.TryGetValue(tile + new Vector2(0, dy), out SObject? obj) && IsGate(obj))
+                return obj;
+        }
+        return null;
     }
 
     public static SObject Create(Vector2 tile, Band band, string? fightId)

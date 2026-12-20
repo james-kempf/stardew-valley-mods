@@ -325,6 +325,16 @@ public static class SelfTest
         }
         check("anim: a played-once clip holds its last frame", BossRules.FrameIndex(new AnimClip(5, 1, 3), 10_000, 100) == 5 * 6 + 3);
         check("anim: a looping clip wraps", BossRules.FrameIndex(new AnimClip(3, 1, 4, Loop: true), 450, 100) == 3 * 6 + 1);
+        check("anim: a clip's own frame time overrides the default", BossRules.FrameIndex(new AnimClip(2, 0, 6, FrameMs: 50), 120, 100) == 2 * 6 + 2);
+        // Moves that end (TargetSlam, 30 ticks) or hide the boss (Dive at tick 30, Teleport at tick 24) before a
+        // 6-frame clip finishes at the default 110 ms would cut off its last frames.
+        foreach ((string key, BossAnim anim, int ms) in new[] { ("frost", BossAnim.TargetSlam, 500), ("crimson", BossAnim.TargetSlam, 500), ("crimson", BossAnim.Sink, 500), ("lava", BossAnim.Sink, 400) })
+        {
+            AnimClip c = BossRules.Clip(key, anim);
+            check($"anim {key} {anim}: shows its last frame within {ms} ms", BossRules.FrameIndex(c, ms - 1, 110) == c.Row * BossRules.SheetColumns + c.First + c.Count - 1);
+        }
+        check("anim: boss keeps facing inside the dead zone", BossRules.FaceLeft(true, 100, 110) && !BossRules.FaceLeft(false, 100, 90));
+        check("anim: boss turns past the dead zone", !BossRules.FaceLeft(true, 100, 130) && BossRules.FaceLeft(false, 100, 70));
         check("anim: combo hits 2 and 3 fall back to the first hit's clip", BossRules.Clip("brown", BossAnim.Swipe3) == BossRules.Clip("brown", BossAnim.Swipe));
         check("anim: castle's 3-hit cleave plays three parts of the cleave row",
             BossRules.Clip("castle", BossAnim.Swipe).Row == BossRules.Clip("castle", BossAnim.Swipe3).Row

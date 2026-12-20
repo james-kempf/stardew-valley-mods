@@ -35,9 +35,13 @@ internal sealed class BossView
     private readonly PerScreen<List<Strike>> Strikes = new(() => new List<Strike>());
     /// <summary>Static, not PerScreen: split-screen screens share the boss's Sprite, so they share its timing too.</summary>
     private static readonly Dictionary<string, AnimState> Anim = new();
+    private static IMonitor Monitor = null!;
+    /// <summary>Whether the sprite-size reset was already logged this session (logged once, fixed every time).</summary>
+    private static bool LoggedSizeReset;
 
-    public BossView(IModHelper helper, Func<Band, bool> isParticipant, Func<Band, Point?> openExitTile, Func<Band, int?> arenaFloor)
+    public BossView(IModHelper helper, IMonitor monitor, Func<Band, bool> isParticipant, Func<Band, Point?> openExitTile, Func<Band, int?> arenaFloor)
     {
+        Monitor = monitor;
         this.ArenaFloor = arenaFloor;
         this.Helper = helper;
         this.IsParticipant = isParticipant;
@@ -200,6 +204,21 @@ internal sealed class BossView
 
         int frame = BossRules.FrameIndex(BossRules.Clip(band, anim), now - state.StartMs, MsPerFrame);
         AnimatedSprite sprite = boss.Sprite;
+        // FightHost sets a 48x48 frame once at spawn, but the game can rebuild the sprite at its 16-px default (and
+        // farmhands may never get the size). The sheet is then cut into 16-px pieces: a sliver of one frame, then an
+        // empty cell. Put the size back whenever it isn't 48x48.
+        if (sprite.SpriteWidth != BossRules.FrameSize || sprite.SpriteHeight != BossRules.FrameSize)
+        {
+            if (!LoggedSizeReset)
+            {
+                LoggedSizeReset = true;
+                Monitor.Log($"Boss {boss.Name} sprite was {sprite.SpriteWidth}x{sprite.SpriteHeight} (texture {sprite.Texture?.Width}x{sprite.Texture?.Height}); "
+                    + $"restoring {BossRules.FrameSize}x{BossRules.FrameSize}. Further resets are fixed silently.", LogLevel.Warn);
+            }
+            sprite.SpriteWidth = BossRules.FrameSize;
+            sprite.SpriteHeight = BossRules.FrameSize;
+            sprite.UpdateSourceRect();
+        }
         var current = sprite.CurrentAnimation;
         bool same = sprite.currentFrame == frame && current is { Count: 1 } && current[0].frame == frame && current[0].flip == flip;
         if (same)
