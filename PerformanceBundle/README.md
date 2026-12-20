@@ -39,16 +39,27 @@ Three symptoms are tracked separately:
 
 | Module | What it does | Symptoms helped | Default | Risk |
 |---|---|---|---|---|
-| GcLatency | While a save is loaded, asks .NET to run full (gen2) garbage collections in the background instead of pausing the game. Restored before saving and on returning to title, then set again after the save. Does nothing if background GC is turned off in the runtime. | in-area stutter, warp load | on | low |
+| GcLatency | While a save loads and while it is loaded, asks .NET to run full (gen2) garbage collections in the background instead of pausing the game. Restored before saving and on returning to title, then set again after the save. Does nothing if background GC is turned off in the runtime. | in-area stutter, warp load | on | low |
 | GcTransitionCollect | Runs one full, compacting garbage collection at the start of each day and once after a save loads, at most once per day, so less garbage is left to cause pauses during play. | in-area stutter | off | low (turns itself off if a collection takes over 1.5 s) |
 | PreJit | Compiles the game's location, NPC, character, monster, terrain, object and rendering code on a low-priority background thread after the title screen appears, so that code is ready before its first use. | initial load (loading a save), in-area stutter, warp load | on | low-medium |
 | AdjacentPrewarm | After a warp, loads the tilesheet textures of the locations connected to the new one, a little per tick. Maps are already loaded with the save, so the gain is usually small. | warp load | off | medium-high |
+| ModImageCache | Keeps decoded mod PNG files in memory (up to `ModImageCacheMb`), so an image that many Content Patcher patches read is decoded once instead of once per patch. SMAPI doesn't cache mod content, and Content Patcher loads each `EditImage` patch's `FromFile` again every time the target is rebuilt. Helps most when a retexture's assets are rebuilt on warps; for example, Stardew Valley Expanded's winter snow (`IsOutdoors`, `OnLocationChange`) combined with Way Back Pelican Town's ~140 patches on the winter tilesheets froze each indoor/outdoor warp for 3 to 4 s on a Steam Deck. | warp load | on | low |
 | SpikeDiagnostics | Records slow frames with the GC activity, asset reloads and warp in each one, plus warp times and save load time. Diagnostic only. | finds causes of in-area stutter and warp load | on | low |
 | InvalidationReport | Counts assets that mods invalidate (force to reload) per minute and per warp, and logs a line when a minute has very many. Diagnostic only. | finds causes of in-area stutter and warp load | on | low |
 | HandlerProfiler | Times every mod's SMAPI event handlers while a save is loaded (`ProfileMode` `Continuous`), for the report's per-mod tables and to name the slowest handlers in each spike frame. The per-second figures skip the first 30 seconds after the markers attach and any single call of 1 second or more (loading a save, setting up a second screen); those are listed separately as one-off stalls. Turns itself off for the session if its own cost stays over `ProfilerMaxOverheadUsPerTick` for 60 seconds. Also runs `perf_profile`. | finds causes of in-area stutter and warp load | on | medium |
 | ResourceWatch | Every 30 seconds on a background thread: counts SMAPI log lines per mod (a mod writing millions of debug lines is listed in the culprits and flagged in its section) and samples system memory and swap (Linux only), with the worst swap use. Reads only the new part of the log each time. Diagnostic only. | finds noisy logging and memory pressure behind stalls | on | low |
 | EnvironmentReport | Checks SMAPI and runtime settings and Content Patcher packs once at launch and logs tips. `perf_env` works either way. Read-only. | recommendations for initial load, in-area stutter, warp load | on | low |
 | AutoReport | Writes the whole report to `Mods/PerformanceBundle/reports/` at each day end, every 5 minutes, on returning to title and when the game closes normally (while SMAPI shuts its mods down), and logs it at both of those. If the process ends any other way, it rewrites the last report built during play. The report is built on the main thread (it shows how long that took); only the file write runs in the background. | finds causes of all three | on | low |
+
+### Fixes for other mods and the game
+
+Each fix is a Harmony patch that's applied only while its switch is on, and only if the mod it fixes is installed. If the target method changes in an update, the fix does nothing and logs a warning.
+
+| Fix | Problem | What the fix does | Default |
+|---|---|---|---|
+| FixExperienceUpdates | [Experience Updates](https://www.nexusmods.com/stardewvalley/mods/7581) keeps one XP tracker for all split-screen players. Each frame it compares one player's XP with the other's, so it shows false "+N / -N" popups and writes 10 log lines per frame (1.6 million lines in an hour on a Steam Deck). | Gives each screen its own tracker. | on |
+| FixVisibleFish | [Visible Fish](https://www.nexusmods.com/stardewvalley/mods/8897) picks fish using the location the last player warped to, on any screen. In split-screen you see the other player's fish, such as ocean fish in a river. | Picks fish using the location of the player the fish are shown to. | on |
+| MazeRewardForAll | At Spirit's Eve, the first player to open the chest at the end of the haunted maze empties it, and the chest disappears for everyone else. | Every player who opens the chest gets their own prize (golden pumpkin in odd years, prize ticket in even years), once per festival year. The claim is stored on the player and saved with the game. | on |
 
 ### Initial load
 
@@ -62,6 +73,7 @@ Most initial load time is spent before any mod can act on it: SMAPI loading and 
 - **PreJit**: if a mod adds a Harmony patch to a small game method *after* PreJit has compiled a method that calls it, the compiler may have copied (inlined) the small method into the caller, and calls through that caller would skip the patch. Normal compilation has the same exposure, but PreJit widens it to methods that haven't run yet. PreJit waits until all mods have finished `GameLaunched` before it starts, which covers mods that patch at launch. If a mod's feature stops working only with PreJit on, turn PreJit off.
 - **AdjacentPrewarm** (off by default; the expected gain is small): it only looks at locations that already exist, so it never creates a location such as a mine or volcano level. It loads textures through the game's own content manager, so other mods' edits apply as usual. It never pre-loads an asset that a Content Patcher patch with `OnLocationChange` or `OnTimeChange` targets, or any asset invalidated this session. It runs on the main thread within a time budget per tick, but one large texture can take longer than the budget.
 - **HandlerProfiler**: SMAPI has no timing feature, so the profiler inserts its own marker handlers into SMAPI's internal handler lists through reflection, under the same lock SMAPI uses. It never replaces other mods' handlers, so their subscribe and unsubscribe calls keep working. With `ProfileMode` `Continuous` the markers are inserted on the first tick after a save loads and removed on returning to title, on an error, when the module is turned off and when SMAPI shuts its mods down at game close; a `perf_profile` run in `Manual` mode removes them when it ends. The markers' own time is measured every tick and shown in the report; if it stays over `ProfilerMaxOverheadUsPerTick` (default 200 microseconds per tick) for 60 seconds, continuous profiling turns itself off for the rest of the session with an Info line in the log. Handlers that a mod adds after the markers are in place aren't timed until the next save load. If a mod subscribes with a priority during play and SMAPI re-sorts that event's handlers, segments that then hold two mods' handlers are dropped (the report counts them), so coverage of that event can drop. The overhead figure is a lower bound: it measures time inside the markers, not SMAPI's own small per-handler call cost for them. It depends on SMAPI internals (checked against SMAPI 4.5.2). If they change, the profiler turns itself off with a warning and the other modules keep running.
+- **ModImageCache**: a Harmony prefix and postfix on SMAPI's `ModContentManager.LoadRawImageData(FileInfo, bool)`, which SMAPI keeps separate so framework mods can intercept it. Entries are keyed by full path, file size and write time, so an edited file (for example during `patch reload`) is decoded again. Every caller gets its own copy of the pixels, so a mod that changes its copy can't affect the cache or other mods. Memory stays within `ModImageCacheMb`; the least recently used images are dropped first. If SMAPI renames the method, the module does nothing and logs a warning.
 - If any module throws an error, it logs it once and turns only itself off, restoring any setting it changed.
 
 ## Console commands
@@ -94,10 +106,14 @@ Change these in game with [Generic Mod Config Menu](https://www.nexusmods.com/st
 
 | Setting | Default | Description |
 |---|---|---|
-| `GcLatency` | `true` | Background gen2 garbage collection while a save is loaded. |
+| `GcLatency` | `true` | Background gen2 garbage collection while a save loads and while it is loaded. |
 | `GcTransitionCollect` | `false` | One full garbage collection at the start of each day and after loading a save. |
 | `PreJit` | `true` | Compile location, NPC and rendering code on a low-priority background thread after launch. |
 | `AdjacentPrewarm` | `false` | After a warp, pre-load tilesheet textures of neighboring locations. |
+| `ModImageCache` | `true` | Keep decoded mod PNG files in memory so an image read by many Content Patcher patches is decoded once. |
+| `FixExperienceUpdates` | `true` | Split-screen fix for Experience Updates. |
+| `FixVisibleFish` | `true` | Split-screen fix for Visible Fish. |
+| `MazeRewardForAll` | `true` | Every player can take the Spirit's Eve maze prize once per year. |
 | `SpikeDiagnostics` | `true` | Frame spike, GC, warp and save load timing for `perf_report`. |
 | `InvalidationReport` | `true` | Count invalidated assets per minute and per warp. |
 | `HandlerProfiler` | `true` | Time every mod's event handlers (see `ProfileMode`) and allow `perf_profile`. |
@@ -109,10 +125,11 @@ Change these in game with [Generic Mod Config Menu](https://www.nexusmods.com/st
 | `InvalidationStormPerMinute` | `100` | Invalidated assets within one minute that count as a storm and log a line (once per minute). Config menu range: 10 to 5000. |
 | `ProfilerMaxOverheadUsPerTick` | `600` | Continuous profiling turns itself off for the session if its markers cost more than this many microseconds per tick for 60 seconds in a row. Config menu range: 20 to 5000. |
 | `AdjacentPrewarmBudgetMs` | `2` | Most main-thread time AdjacentPrewarm spends loading per update tick, in milliseconds. Config menu range: 1 to 8. |
+| `ModImageCacheMb` | `96` | Most memory ModImageCache may use, in megabytes. Config menu range: 16 to 512. |
 
 ## Compatibility
 
-- No Harmony patches. The mod uses SMAPI events, .NET runtime settings and, for HandlerProfiler and AdjacentPrewarm, reflection on SMAPI internals.
+- Harmony patches: SMAPI's mod image loader (ModImageCache), Experience Updates and Visible Fish (only if installed) and the game's chest action (MazeRewardForAll, only for the Spirit's Eve maze prize chest). Turning a module off removes its patch. Otherwise the mod uses SMAPI events, .NET runtime settings and, for HandlerProfiler and AdjacentPrewarm, reflection on SMAPI internals.
 - It writes files only inside its own folder (`Mods/PerformanceBundle/reports/`).
 - Split-screen: GC settings and PreJit are process-wide, so only the first screen controls them. Frame timing is measured on the first screen and covers all screens. Warps on other screens are labeled with their screen number. AdjacentPrewarm keeps a separate queue per screen.
 - Online multiplayer: no messages are sent. A farmhand's game applies the GC modules and PreJit to its own process.

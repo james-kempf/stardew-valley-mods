@@ -1,17 +1,27 @@
 {
   "section.optimizations": "Optimizations",
+  "section.fixes": "Fixes for Other Mods",
   "section.diagnostics": "Diagnostics",
   "section.recommendations": "Recommendations",
   "section.thresholds": "Thresholds",
 
   "config.GcLatency.name": "Background GC",
-  "config.GcLatency.tooltip": "While a save is loaded, run full garbage collections in the background instead of pausing the game. Restored when saving and on returning to title.",
+  "config.GcLatency.tooltip": "While a save loads and while it is loaded, run full garbage collections in the background instead of pausing the game. Restored when saving and on returning to title.",
   "config.GcTransitionCollect.name": "Clean Up Memory Overnight",
   "config.GcTransitionCollect.tooltip": "Off by default. Run one full memory cleanup while the screen is black at the start of each day and after loading a save.",
   "config.PreJit.name": "Pre-compile Game Code",
   "config.PreJit.tooltip": "After launch, compile location, NPC and rendering code on a low-priority background thread so first visits stutter less.",
   "config.AdjacentPrewarm.name": "Pre-load Neighboring Tilesheets",
   "config.AdjacentPrewarm.tooltip": "After a warp, load the tilesheet textures of connected locations a little at a time. Usually a small gain, since maps load with the save. Skips assets that Content Patcher packs change on warps or clock changes.",
+  "config.ModImageCache.name": "Cache Mod Images",
+  "config.ModImageCache.tooltip": "Keep decoded mod PNG files in memory, so an image that many Content Patcher patches read is decoded once instead of once per patch. Cuts warp freezes when a retexture is rebuilt on warps (for example SVE winter snow with a town retexture).",
+  "config.FixExperienceUpdates.name": "Fix Experience Updates (Split-screen)",
+  "config.FixExperienceUpdates.tooltip": "Experience Updates shares one XP tracker between split-screen players, so it shows false +/- XP popups and floods the log every frame. This gives each screen its own tracker. Does nothing if that mod isn't installed.",
+  "config.FixVisibleFish.name": "Fix Visible Fish (Split-screen)",
+  "config.FixVisibleFish.tooltip": "Visible Fish picks fish using the location the last player warped to, so in split-screen you can see the other player's fish (for example ocean fish in a river). This makes it use each player's own location. Does nothing if that mod isn't installed.",
+  "config.MazeRewardForAll.name": "Maze Prize for Every Player",
+  "config.MazeRewardForAll.tooltip": "At Spirit's Eve, every player can take the prize at the end of the haunted maze once per year, instead of only the first player to open the chest.",
+  "fix.MazeRewardForAll.alreadyClaimed": "You've already taken this year's prize.",
   "config.SpikeDiagnostics.name": "Frame Spike Log",
   "config.SpikeDiagnostics.tooltip": "Record slow frames, GC activity, warp times and save load time for perf_report.",
   "config.InvalidationReport.name": "Asset Invalidation Report",
@@ -35,5 +45,7 @@
   "config.ProfilerMaxOverheadUsPerTick.name": "Profiler Overhead Cap (us per tick)",
   "config.ProfilerMaxOverheadUsPerTick.tooltip": "If continuous profiling costs more than this many microseconds per tick for 60 seconds in a row, it turns itself off for the rest of the session.",
   "config.AdjacentPrewarmBudgetMs.name": "Pre-load Budget (ms per tick)",
-  "config.AdjacentPrewarmBudgetMs.tooltip": "Most time Pre-load Neighboring Tilesheets may spend per update tick. A single large texture can take longer."
+  "config.AdjacentPrewarmBudgetMs.tooltip": "Most time Pre-load Neighboring Tilesheets may spend per update tick. A single large texture can take longer.",
+  "config.ModImageCacheMb.name": "Image Cache Size (MB)",
+  "config.ModImageCacheMb.tooltip": "Most memory Cache Mod Images may use. The least recently used images are dropped first."
 }

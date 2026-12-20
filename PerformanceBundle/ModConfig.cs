@@ -28,6 +28,20 @@ internal sealed class ModConfig
     /// <summary>After a warp, pre-load tilesheet textures of neighboring locations into the shared content cache (off by default).</summary>
     public bool AdjacentPrewarm { get; set; }
 
+    /// <summary>Keep decoded mod PNG files in memory so a file read by many Content Patcher patches is decoded once.</summary>
+    public bool ModImageCache { get; set; } = true;
+
+    // ---------- Fixes for other mods and the game ----------
+
+    /// <summary>Split-screen fix for Experience Updates: one XP tracker per screen (stops false popups and log spam).</summary>
+    public bool FixExperienceUpdates { get; set; } = true;
+
+    /// <summary>Split-screen fix for Visible Fish: each player sees the fish of their own location.</summary>
+    public bool FixVisibleFish { get; set; } = true;
+
+    /// <summary>Every player can take the Spirit's Eve maze prize once per festival year.</summary>
+    public bool MazeRewardForAll { get; set; } = true;
+
     // ---------- Diagnostics ----------
 
     /// <summary>Passive frame-spike, GC and warp timing log, shown by perf_report.</summary>
@@ -70,4 +84,7 @@ internal sealed class ModConfig
 
     /// <summary>Most main-thread time AdjacentPrewarm spends loading per update tick, in milliseconds.</summary>
     public int AdjacentPrewarmBudgetMs { get; set; } = 2;
+
+    /// <summary>Most memory ModImageCache may hold, in megabytes (least recently used files are dropped first).</summary>
+    public int ModImageCacheMb { get; set; } = 96;
 }

@@ -24,6 +24,7 @@ internal sealed class ModEntry : Mod
     private ResourceWatchModule Resources = null!;
     private InvalidationReportModule Invalidation = null!;
     private AutoReportModule AutoReport = null!;
+    private ModImageCacheModule ImageCache = null!;
     private readonly DateTime SessionStart = DateTime.Now;
 
     /// <summary>Asset name → CP packs targeting it, for the culprit summary; rebuilt when a new pack scan arrives.</summary>
@@ -76,12 +77,17 @@ internal sealed class ModEntry : Mod
         this.Resources = new ResourceWatchModule(this.Services);
         this.Invalidation = new InvalidationReportModule(this.Services);
         this.AutoReport = new AutoReportModule(this.Services, trigger => this.BuildReport(trigger, full: true));
+        this.ImageCache = new ModImageCacheModule(this.Services);
         return new List<IPerfModule>
         {
             new GcLatencyModule(this.Services),
             new GcTransitionCollectModule(this.Services),
             new PreJitModule(this.Services),
             new AdjacentPrewarmModule(this.Services),
+            this.ImageCache,
+            new ExperienceUpdatesFixModule(this.Services),
+            new VisibleFishFixModule(this.Services),
+            new MazeRewardFixModule(this.Services),
             new SpikeDiagnosticsModule(this.Services),
             this.Invalidation,
             this.Profiler,
@@ -93,6 +99,7 @@ internal sealed class ModEntry : Mod
 
     private void ApplyConfig()
     {
+        this.ImageCache.ApplyBudget(this.Config);
         foreach (IPerfModule module in this.Modules)
         {
             if (module.IsConfiguredOn(this.Config))
@@ -166,6 +173,12 @@ internal sealed class ModEntry : Mod
         Bool(nameof(ModConfig.GcTransitionCollect), () => this.Config.GcTransitionCollect, v => this.Config.GcTransitionCollect = v);
         Bool(nameof(ModConfig.PreJit), () => this.Config.PreJit, v => this.Config.PreJit = v);
         Bool(nameof(ModConfig.AdjacentPrewarm), () => this.Config.AdjacentPrewarm, v => this.Config.AdjacentPrewarm = v);
+        Bool(nameof(ModConfig.ModImageCache), () => this.Config.ModImageCache, v => this.Config.ModImageCache = v);
+
+        gmcm.AddSectionTitle(m, () => t.Get("section.fixes"));
+        Bool(nameof(ModConfig.FixExperienceUpdates), () => this.Config.FixExperienceUpdates, v => this.Config.FixExperienceUpdates = v);
+        Bool(nameof(ModConfig.FixVisibleFish), () => this.Config.FixVisibleFish, v => this.Config.FixVisibleFish = v);
+        Bool(nameof(ModConfig.MazeRewardForAll), () => this.Config.MazeRewardForAll, v => this.Config.MazeRewardForAll = v);
 
         gmcm.AddSectionTitle(m, () => t.Get("section.diagnostics"));
         Bool(nameof(ModConfig.SpikeDiagnostics), () => this.Config.SpikeDiagnostics, v => this.Config.SpikeDiagnostics = v);
@@ -190,6 +203,8 @@ internal sealed class ModEntry : Mod
             () => t.Get("config.ProfilerMaxOverheadUsPerTick.name"), () => t.Get("config.ProfilerMaxOverheadUsPerTick.tooltip"), min: 20, max: 5000, interval: 10);
         gmcm.AddNumberOption(m, () => this.Config.AdjacentPrewarmBudgetMs, v => this.Config.AdjacentPrewarmBudgetMs = v,
             () => t.Get("config.AdjacentPrewarmBudgetMs.name"), () => t.Get("config.AdjacentPrewarmBudgetMs.tooltip"), min: 1, max: 8, interval: 1);
+        gmcm.AddNumberOption(m, () => this.Config.ModImageCacheMb, v => this.Config.ModImageCacheMb = v,
+            () => t.Get("config.ModImageCacheMb.name"), () => t.Get("config.ModImageCacheMb.tooltip"), min: 16, max: 512, interval: 16);
     }
 
     /// <summary>Main thread. The report: likely culprits, per-day summary, every module's section and the diagnostics'
