@@ -6,5 +6,6 @@
   "Description": "When the host loads a save with a local co-op farmhand, automatically opens split-screen and loads that farmhand.",
   "UniqueID": "Jomeeze.AutoSplitScreenCoop",
   "EntryDll": "AutoSplitScreenCoop.dll",
-  "MinimumApiVersion": "4.5.0"
+  "MinimumApiVersion": "4.5.0",
+  "UpdateKeys": [ "Nexus:55837" ]
 }

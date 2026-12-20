@@ -7,6 +7,7 @@
   "UniqueID": "Jomeeze.PerformanceBundle",
   "EntryDll": "PerformanceBundle.dll",
   "MinimumApiVersion": "4.5.0",
+  "UpdateKeys": [ "Nexus:56201" ],
   "Dependencies": [
     { "UniqueID": "spacechase0.GenericModConfigMenu", "IsRequired": false }
   ]
